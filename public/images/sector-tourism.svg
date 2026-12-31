@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="Rwanda highlands and destination intelligence illustration">
+  <defs>
+    <linearGradient id="skyT" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#173d32"/>
+      <stop offset="100%" stop-color="#2c5c4b"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#skyT)"/>
+  <circle cx="510" cy="88" r="42" fill="#b89a5b" opacity="0.9"/>
+  <path d="M0 290 L180 155 L340 245 L500 130 L640 220 L640 360 L0 360 Z" fill="#214d3f"/>
+  <path d="M0 320 L130 225 L290 295 L450 195 L640 285 L640 360 L0 360 Z" fill="#102d25"/>
+  <rect x="44" y="42" width="38" height="2" fill="#b89a5b"/>
+  <text x="92" y="47" fill="#d7c49b" font-family="sans-serif" font-size="11" font-weight="700" letter-spacing="2.5">SECTOR 01 · TOURISM</text>
+</svg>

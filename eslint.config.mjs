@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Historical source export kept for reference; it is not part of the app.
+    "_zeus_source_export/**",
   ]),
 ]);
 
