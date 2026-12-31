@@ -537,3 +537,33 @@ work log, and blocked requirements.
 - Validation for this feature: `npm test` (33/33), focused ESLint (exit 0), and
   `npm run build` (exit 0, including TypeScript and route generation). Public
   production data access was not re-tested or changed.
+
+## Homepage sector image management (2026-03-23)
+
+- `/admin/homepage` is an admin-only uploader and manager for homepage sector
+  photographs. It uses the existing Tourism, Hospitality, and Aviation sectors;
+  no new sector taxonomy or publication relation is introduced.
+- Uploads are restricted to JPEG, PNG, and WebP files (10 MB each; two per
+  submission), stored in a proposed private `homepage-images` bucket, and
+  processed through the existing Inngest and Zeus provider infrastructure.
+  The worker sends image bytes only to the explicitly verified
+  `google/gemini-3.5-flash-lite` model. Other configured models are rejected for
+  image input unless their capability is separately verified in code.
+- A successful model response must include a valid sector, confidence,
+  concise visible-evidence rationale, and accessible alt text. Successful
+  classifications become visible automatically; confidence below 0.6 is
+  marked uncertain. Failed jobs stay hidden and can be retried by an admin.
+  Unpublished images remain in private Storage; the public image route checks
+  that the row is both classified and enabled before returning any bytes.
+- The proposed schema and Storage policies are source-only in
+  `supabase/migrations/20261230_homepage_image_slideshows.sql`. They have not
+  been applied. Do not deploy the feature until the database owner approves
+  that exact migration, applies it, and the upload/classification/public-read
+  journey is verified in an authorized test environment.
+- The existing Vercel production project had no production environment
+  variables when last inspected and returned HTTP 500 for the homepage and
+  public routes. Do not push to the Git-connected production branch or deploy
+  until the owner configures the required Supabase and Inngest variable names
+  in Vercel and the production build/runtime checks pass. No production image,
+  database record, permission, RLS policy, or migration has been changed for
+  this feature.

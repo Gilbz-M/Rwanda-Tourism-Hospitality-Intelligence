@@ -25,9 +25,15 @@ type ProviderCredential = {
   is_enabled: boolean;
 };
 
+export type AiImageInput = {
+  mimeType: "image/jpeg" | "image/png" | "image/webp";
+  base64: string;
+};
+
 export type AiExecutionInput = {
   systemPrompt: string;
   userPrompt: string;
+  image?: AiImageInput;
   taskId?: string;
   runId?: string;
   preferredProvider?: ProviderName;
@@ -54,6 +60,13 @@ type ProviderResponse = {
   inputTokens: number;
   outputTokens: number;
 };
+
+function supportsVerifiedImageInput(config: ModelConfig): boolean {
+  return (
+    config.provider === "google" &&
+    config.model_name.replace(/^models\//, "") === "gemini-3.5-flash-lite"
+  );
+}
 
 function getObject(value: unknown): Record<string, unknown> {
   if (typeof value === "object" && value !== null) {
@@ -195,6 +208,18 @@ async function providerRequest(
     };
   } else if (config.provider === "google") {
     const googleModel = model.replace(/^models\//, "");
+    const userParts: Record<string, unknown>[] = [
+      { text: input.userPrompt },
+    ];
+
+    if (input.image) {
+      userParts.push({
+        inlineData: {
+          mimeType: input.image.mimeType,
+          data: input.image.base64,
+        },
+      });
+    }
 
     url =
       `https://generativelanguage.googleapis.com/v1beta/models/` +
@@ -212,7 +237,7 @@ async function providerRequest(
       contents: [
         {
           role: "user",
-          parts: [{ text: input.userPrompt }],
+          parts: userParts,
         },
       ],
       generationConfig: {
@@ -496,6 +521,13 @@ export async function executeAiModel(
     throwIfCancelled(input.signal);
 
     const config = rawModel as ModelConfig;
+
+    if (input.image && !supportsVerifiedImageInput(config)) {
+      failures.push(
+        `${config.display_name}: image input is not enabled for this verified vision model.`
+      );
+      continue;
+    }
 
     const credential = credentialMap.get(config.provider);
 

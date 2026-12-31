@@ -17,6 +17,7 @@ const navGroups = [
     heading: "RESEARCH & PUBLISHING",
     items: [
       { label: "Research Library", href: "/admin/library", icon: "▥" },
+      { label: "Homepage Images", href: "/admin/homepage", icon: "▧" },
       { label: "Content Management", href: "/admin/content", icon: "▤" },
       { label: "Editorial Review", href: "/admin/editorial", icon: "✓" },
       { label: "Research Requests", href: "/admin/requests", icon: "✉" },
