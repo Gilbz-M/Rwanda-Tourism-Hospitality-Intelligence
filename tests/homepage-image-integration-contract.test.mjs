@@ -8,7 +8,8 @@ test("database commit is attempt-scoped and rechecks automatic publication gates
   const migration = await read("supabase/migrations/20261231120000_homepage_image_publication_safety.sql");
   assert.match(migration, /classification_attempt_id = p_attempt_id/);
   assert.match(migration, /automatic_publication_enabled = true/);
-  assert.match(migration, /p_confidence >= s\.confidence_threshold/);
+  assert.match(migration, /p_confidence >= s  assert.match(actions, /replacement_for: replacementFor \|\| null/);
+.confidence_threshold/);
   assert.match(migration, /usage_rights_confirmed = true/);
   assert.match(migration, /classification_privacy_flags = coalesce/);
   assert.match(migration, /grant execute on function public\.complete_homepage_image_attempt[\s\S]*to service_role/);
