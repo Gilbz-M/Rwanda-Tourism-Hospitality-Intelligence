@@ -6,7 +6,11 @@ import { recoverExpiredAiRuns } from "@/lib/inngest/recovery-watchdog";
 import { executeZeusCollaboration } from "@/lib/inngest/zeus-collaboration";
 import { dispatchZeusCollaborationOutbox } from "@/lib/inngest/collaboration-outbox-dispatcher";
 import { submitCompletedResearchForReview } from "@/lib/inngest/publication-review";
-import { classifyHomepageImage } from "@/lib/inngest/homepage-images";
+import {
+  classifyHomepageImage,
+  dispatchQueuedHomepageImageClassifications,
+  recoverStaleHomepageImageClassifications,
+} from "@/lib/inngest/homepage-images";
 
 export const maxDuration = 300;
 
@@ -20,5 +24,7 @@ export const { GET, POST, PUT } = serve({
     dispatchZeusCollaborationOutbox,
     submitCompletedResearchForReview,
     classifyHomepageImage,
+    dispatchQueuedHomepageImageClassifications,
+    recoverStaleHomepageImageClassifications,
   ],
 });

@@ -18,9 +18,12 @@ export default function SectorImageSlideshow({
   const [focused, setFocused] = useState(false);
   const [manuallyPaused, setManuallyPaused] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [failedImageId, setFailedImageId] = useState<string | null>(null);
   const hasMultiple = images.length > 1;
   const paused = hovered || focused || manuallyPaused || reducedMotion;
-  const image = images[index];
+  const activeIndex = images.length ? index % images.length : 0;
+  const currentImage = images[activeIndex];
+  const image = currentImage?.id === failedImageId ? undefined : currentImage;
 
   useEffect(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -41,6 +44,8 @@ export default function SectorImageSlideshow({
   }, [hasMultiple, images.length, paused]);
 
   function move(direction: -1 | 1) {
+    if (!images.length) return;
+    setFailedImageId(null);
     setIndex((current) => (current + direction + images.length) % images.length);
   }
 
@@ -60,12 +65,16 @@ export default function SectorImageSlideshow({
       aria-roledescription="carousel"
     >
       <Image
+        key={image?.id ?? `fallback-${fallbackSrc}`}
         src={image ? `/api/homepage-images/${image.id}` : fallbackSrc}
         alt={image?.alt_text || `${sector} sector illustration`}
         width={640}
         height={360}
         sizes="(max-width: 768px) 90vw, 33vw"
-        className="h-32 w-full object-cover"
+        onError={() => {
+          if (image) setFailedImageId(image.id);
+        }}
+        className="homepage-slideshow-image h-32 w-full object-cover"
       />
 
       {image?.caption && (
@@ -84,8 +93,8 @@ export default function SectorImageSlideshow({
           >
             <span aria-hidden="true">‹</span>
           </button>
-          <span className="min-w-10 text-center text-xs" aria-live="polite">
-            {index + 1} / {images.length}
+          <span className="min-w-10 text-center text-xs">
+            {activeIndex + 1} / {images.length}
           </span>
           <button
             type="button"
@@ -104,6 +113,24 @@ export default function SectorImageSlideshow({
           >
             {manuallyPaused ? "Play" : "Pause"}
           </button>
+        </div>
+      )}
+
+      {hasMultiple && (
+        <div className="flex justify-center gap-2 py-2" role="group" aria-label={`${sector} slideshow slides`}>
+          {images.map((item, dotIndex) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`h-2.5 w-2.5 rounded-full transition-colors hover:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${dotIndex === activeIndex ? "bg-emerald-900" : "bg-gray-400"}`}
+              aria-label={`Show ${sector} image ${dotIndex + 1} of ${images.length}`}
+              aria-current={dotIndex === activeIndex ? "true" : undefined}
+              onClick={() => {
+                setFailedImageId(null);
+                setIndex(dotIndex);
+              }}
+            />
+          ))}
         </div>
       )}
 
