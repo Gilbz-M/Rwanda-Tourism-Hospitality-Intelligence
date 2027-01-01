@@ -21,6 +21,7 @@ const navGroups = [
     heading: "ADMINISTRATION",
     items: [
       { label: "System Settings", href: "/admin/settings", icon: "⚙" },
+      { label: "Zeus", href: "/admin/zeus", icon: "✧" },
     ],
   },
 ];
@@ -28,9 +29,11 @@ const navGroups = [
 export default function AdminShell({
   children,
   userName,
+  showZeus,
 }: {
   children: ReactNode;
   userName: string;
+  showZeus: boolean;
 }) {
   const pathname = usePathname();
 
@@ -60,7 +63,8 @@ export default function AdminShell({
                 {group.heading}
               </div>
               <div style={{ display: "grid", gap: "4px" }}>
-                {group.items.map((item) => {
+                {group.items.filter((item) => item.href !== "/admin/zeus" || showZeus).map((item) => {
+
                   const active = pathname === item.href ||
                     (item.href !== "/admin" && pathname.startsWith(item.href + "/"));
 
