@@ -24,7 +24,7 @@ export default function SectorImageSlideshow({
     if (!hasMultiple) return;
     const timer = window.setInterval(() => {
       setIndex((current) => (current + 1) % images.length);
-    }, 14000);
+    }, 20000);
     return () => window.clearInterval(timer);
   }, [hasMultiple, images.length]);
 
