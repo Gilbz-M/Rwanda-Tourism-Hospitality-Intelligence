@@ -103,63 +103,14 @@ export default async function HomepageImageManagementPage({
     .from("homepage_images")
     .select("id,original_filename,title,description,mime_type,file_size_bytes,sector,alt_text,caption,classification_confidence,classification_reasoning,classification_uncertain,classification_method,classification_provider,classification_model,classification_status,classification_error,is_enabled,display_order,created_at,usage_rights_confirmed,usage_rights_confirmed_at,usage_rights_confirmed_by,classification_suitable,classification_privacy_flags,classification_safety_flags,publication_method,publication_decision_at,publication_decision_by,publication_decision_reason,classification_attempt_id")
     .order("created_at", { ascending: false });
-  const [settingsResult, sectorsResult, attemptsResult, eventsResult] = await Promise.all([
-    supabase.from("homepage_image_settings").select("automatic_publication_enabled,confidence_threshold").eq("id", true).maybeSingle(),
-    supabase.from("homepage_image_sectors").select("sector,is_active").order("sector"),
-    supabase.from("homepage_image_classification_attempts").select("attempt_id,image_id,status,requested_by,provider,model,confidence,sector,suitable,privacy_flags,safety_flags,reasoning,decision_reason,error_code,created_at,started_at,finished_at").order("created_at", { ascending: false }).limit(100),
-    supabase.from("homepage_image_events").select("id,image_id,event_type,details,actor_id,created_at").order("created_at", { ascending: false }).limit(100),
-  ]);
-  const settings = settingsResult.data;
-  const sectors = sectorsResult.data;
-  const attempts = attemptsResult.data;
-  const events = eventsResult.data;
+  const { data: sectors, error: sectorsError } = await supabase
+    .from("homepage_image_sectors").select("sector,is_active").order("sector");
   const images = (data || []) as HomepageImageRow[];
-  const actorIds = Array.from(new Set([
-    ...(attempts ?? []).map((attempt) => attempt.requested_by).filter(Boolean),
-    ...(events ?? []).map((event) => event.actor_id).filter(Boolean),
-    ...images.flatMap((image) => [image.publication_decision_by, image.usage_rights_confirmed_by]).filter(Boolean),
-  ]));
-  const actorResult = actorIds.length
-    ? await supabase.from("profiles").select("id,display_name").in("id", actorIds)
-    : { data: [], error: null };
-  const actorNames = new Map((actorResult.data ?? []).map((profile) => [profile.id, profile.display_name || "Administrator"]));
-  const dataLoadError = [error, settingsResult.error, sectorsResult.error, attemptsResult.error, eventsResult.error, actorResult.error]
-    .find((item) => item !== null);
-  const sectorRows = sectors ?? [];
-  const activeSectors = new Set(sectorRows.filter((row) => row.is_active).map((row) => row.sector));
+  const dataLoadError = error || sectorsError;
+  const activeSectors = new Set((sectors ?? []).filter((row) => row.is_active).map((row) => row.sector));
   const notice = noticeFor(params);
   const actionError = typeof params.error === "string" ? params.error : null;
-  const search = firstParam(params.q).trim().toLocaleLowerCase();
-  const selectedSector = firstParam(params.sector);
-  const selectedStatus = firstParam(params.status);
-  const selectedMethod = firstParam(params.method);
-  const visibleImages = images.filter((image) => {
-    if (image.classification_status === "deleted" && selectedStatus && selectedStatus !== "deleted") return false;
-    if (selectedStatus === "deleted" && image.classification_status !== "deleted") return false;
-    if (selectedSector && image.sector !== selectedSector) return false;
-    if (selectedMethod && (image.classification_method ?? "none") !== selectedMethod) return false;
-    if (selectedStatus === "visible" && !isPubliclyEligible(image, activeSectors)) return false;
-    if (selectedStatus === "disabled" && image.is_enabled) return false;
-    if (selectedStatus === "pending" && !["uploaded", "processing"].includes(image.classification_status)) return false;
-    if (selectedStatus === "review" && !(image.classification_status === "classified" && !image.is_enabled)) return false;
-    if (selectedStatus === "failed" && image.classification_status !== "failed") return false;
-    if (search) {
-      const searchable = [
-        image.title,
-        image.original_filename,
-        image.description,
-        image.alt_text,
-        image.caption,
-        image.classification_reasoning,
-        image.classification_error,
-        image.sector,
-        image.classification_provider,
-        image.classification_model,
-      ].filter(Boolean).join(" ").toLocaleLowerCase();
-      if (!searchable.includes(search)) return false;
-    }
-    return true;
-  });
+  const visibleImages = images;
   const liveImages = images.filter((image) => image.classification_status !== "deleted");
   const statistics = [
     { label: "Total photographs", value: liveImages.length },
