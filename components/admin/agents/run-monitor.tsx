@@ -389,10 +389,7 @@ export default function RunMonitor() {
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="font-semibold text-gray-900">
-                        {run.orchestration_mode} orchestration
-                      </p>
-                      <p className="mt-1 break-all text-xs text-gray-500">
-                        Run ID: {run.id}
+                        Research request
                       </p>
                       <p className="mt-1 text-xs text-gray-500">
                         Created: {formatDate(run.created_at)}
@@ -408,7 +405,7 @@ export default function RunMonitor() {
 
                   <div>
                     <div className="mb-2 flex justify-between text-xs text-gray-600">
-                      <span>Execution progress</span>
+                      <span>Research progress</span>
                       <span>
                         {progress.completed}/{progress.total} steps completed
                       </span>
