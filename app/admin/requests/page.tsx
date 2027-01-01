@@ -64,12 +64,20 @@ export default async function AdminRequestsPage({
           </p>
         </div>
 
-        <Link
-          href="/portal"
-          className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-        >
-          View Public Portal ↗
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/admin/agents/orchestration"
+            className="rounded-lg border border-emerald-700 bg-white px-4 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-50"
+          >
+            Research Activity
+          </Link>
+          <Link
+            href="/portal"
+            className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+          >
+            View Public Portal ↗
+          </Link>
+        </div>
       </div>
 
       {notice && (
@@ -169,29 +177,25 @@ export default async function AdminRequestsPage({
                   </p>
 
                   <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-gray-100 pt-3">
-                    <form
-                      action={updateResearchRequestStatus}
-                      className="flex items-center gap-2"
-                    >
-                      <input type="hidden" name="id" value={item.id} />
-                      <select
-                        name="status"
-                        defaultValue={item.status}
-                        className="rounded-lg border border-gray-300 px-2.5 py-1.5 text-xs"
+                    {["new", "reviewing"].includes(item.status) ? (
+                      <form action={updateResearchRequestStatus}>
+                        <input type="hidden" name="id" value={item.id} />
+                        <input type="hidden" name="status" value="accepted" />
+                        <button
+                          type="submit"
+                          className="rounded-lg bg-emerald-800 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-900"
+                        >
+                          Accept &amp; start research
+                        </button>
+                      </form>
+                    ) : item.status === "accepted" ? (
+                      <Link
+                        href="/admin/agents/orchestration"
+                        className="rounded-lg border border-emerald-700 px-4 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-50"
                       >
-                        <option value="new">New</option>
-                        <option value="reviewing">Reviewing</option>
-                        <option value="accepted">Accepted</option>
-                        <option value="declined">Declined</option>
-                        <option value="completed">Completed</option>
-                      </select>
-                      <button
-                        type="submit"
-                        className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50"
-                      >
-                        Update status
-                      </button>
-                    </form>
+                        View research progress
+                      </Link>
+                    ) : null}
 
                   </div>
                 </article>
