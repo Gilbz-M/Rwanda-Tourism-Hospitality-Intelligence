@@ -22,7 +22,7 @@ export default function HeroImageSlideshow({ images }: { images: PublicHomepageI
     if (order.length < 2) return;
     const timer = window.setInterval(() => {
       setActive((current) => (current + 1) % order.length);
-    }, 9000);
+    }, 14000);
     return () => window.clearInterval(timer);
   }, [order.length]);
 
