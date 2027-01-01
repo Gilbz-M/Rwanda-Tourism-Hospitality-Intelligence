@@ -466,7 +466,7 @@ export async function manuallyClassifyAndPublishHomepageImage(formData: FormData
     title: image.title || image.original_filename,
     sector,
     alt_text: image.title || image.original_filename,
-    description: destination === "hero" ? "homepage-placement:hero" : "homepage-placement:categories",
+    display_order: destination === "hero" ? -1 : -2,
     classification_method: "manual",
     classification_reasoning: "Manually classified and placed by a homepage administrator.",
     classification_uncertain: false,
