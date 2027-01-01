@@ -6,15 +6,8 @@ import HomepageImagePreview from "@/components/admin/homepage/image-preview";
 import RefreshButton from "@/components/admin/homepage/refresh-button";
 import { inspectHomepageImageReadiness } from "@/lib/homepage-images/readiness";
 import {
-  assignHomepageImageSector,
   deleteHomepageImage,
-  moveHomepageImage,
-  rejectHomepageImage,
-  retryHomepageImageClassification,
-  setHomepageSectorActive,
   setHomepageImageEnabled,
-  updateHomepageAutomaticPublicationSettings,
-  updateHomepageImageDetails,
 } from "./actions";
 
 type HomepageImageRow = {
@@ -188,14 +181,11 @@ export default async function HomepageImageManagementPage({
             Sector image management
           </h1>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-gray-600">
-            Manage the photographs used in the homepage sector slideshows. AI
-            classification never guarantees publication: images must meet the
-            configured safeguards, and administrators can review, edit, hide,
-            or remove them at any time.
+            Upload, replace, activate, deactivate, or remove homepage photographs. Every upload is checked privately by AI; only photographs that pass all rights, confidence, suitability, privacy, safety and file checks are published automatically.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <a href="#upload-photographs" className={buttonClass}>Upload photographs</a>
+          <a href="#upload-photographs" className={buttonClass}>Upload Image</a>
           <RefreshButton />
           <span className={`rounded-full px-3 py-1 text-xs font-bold ${readiness.ready ? "bg-emerald-100 text-emerald-900" : "bg-amber-100 text-amber-950"}`}>
             Storage {readiness.ready ? "ready" : "not ready"}
@@ -245,7 +235,6 @@ export default async function HomepageImageManagementPage({
       )}
 
       <HomepageImageUploadForm
-        activeSectors={Array.from(activeSectors) as ("tourism" | "hospitality" | "aviation")[]}
         ready={readiness.ready}
         unavailableReason={readiness.checks.filter((check) => check.status !== "ready").map((check) => check.label).join(", ")}
       />
@@ -258,31 +247,6 @@ export default async function HomepageImageManagementPage({
           </article>
         ))}
       </section>
-
-          <section className="grid gap-5 lg:grid-cols-2">
-            <form action={updateHomepageAutomaticPublicationSettings} className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-              <h2 className="text-lg font-semibold text-gray-900">Automatic publication safeguards</h2>
-              <p className="mt-1 text-sm text-gray-600">Suspending this setting affects future AI decisions only. Existing photographs stay as they are until an administrator disables them.</p>
-              <label className="mt-4 block"><span className={labelClass}>Minimum confidence (85–100%)</span>
-                <input className={fieldClass} name="confidence_threshold" type="number" min="85" max="100" step="1" defaultValue={Math.round(Number(settings?.confidence_threshold ?? 0.85) * 100)} required disabled={!readiness.schemaReady || Boolean(settingsResult.error)} />
-              </label>
-              <label className="mt-4 flex items-center gap-2 text-sm text-gray-800">
-                <input type="checkbox" name="automatic_publication_enabled" value="yes" defaultChecked={settings?.automatic_publication_enabled === true} disabled={!readiness.schemaReady || Boolean(settingsResult.error)} />
-                Allow eligible AI-classified homepage photographs to appear publicly
-              </label>
-              <button className={`${buttonClass} mt-4 disabled:cursor-not-allowed disabled:opacity-50`} type="submit" disabled={!readiness.schemaReady || Boolean(settingsResult.error)}>Save safeguards</button>
-            </form>
-            <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-              <h2 className="text-lg font-semibold text-gray-900">Tourism sectors</h2>
-              <p className="mt-1 text-sm text-gray-600">Inactive sectors cannot receive automatic publication. Existing images remain stored and hidden by the public eligibility check.</p>
-              <div className="mt-3 space-y-2">
-                {sectorRows.map((row) => <form key={row.sector} action={setHomepageSectorActive} className="flex items-center justify-between gap-3 rounded-lg border border-gray-100 px-3 py-2">
-                  <span className="font-medium capitalize">{row.sector}</span><input type="hidden" name="sector" value={row.sector} /><input type="hidden" name="active" value={row.is_active ? "false" : "true"} />
-                  <button className={`${secondaryClass} disabled:cursor-not-allowed disabled:opacity-50`} type="submit" disabled={!readiness.schemaReady || Boolean(sectorsResult.error)}>{row.is_active ? "Deactivate" : "Activate"}</button>
-                </form>)}
-              </div>
-            </div>
-          </section>
 
           <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
             <h2 className="text-lg font-semibold text-gray-900">Slideshow preview</h2>
@@ -310,45 +274,6 @@ export default async function HomepageImageManagementPage({
               </h2>
               <span className="text-sm text-gray-500">{visibleImages.length} shown · {liveImages.length} photographs</span>
             </div>
-
-            <form method="get" action="/admin/homepage" className="grid gap-3 rounded-xl border border-gray-200 bg-white p-4 sm:grid-cols-2 xl:grid-cols-5">
-              <label className="xl:col-span-2">
-                <span className={labelClass}>Search images</span>
-                <input className={fieldClass} type="search" name="q" defaultValue={firstParam(params.q)} placeholder="Title, filename, sector, or classification" />
-              </label>
-              <label>
-                <span className={labelClass}>Sector</span>
-                <select className={fieldClass} name="sector" defaultValue={selectedSector}>
-                  <option value="">All sectors</option>
-                  {(["tourism", "hospitality", "aviation"] as const).map((sector) => <option key={sector} value={sector}>{sector[0].toUpperCase() + sector.slice(1)}</option>)}
-                </select>
-              </label>
-              <label>
-                <span className={labelClass}>Status</span>
-                <select className={fieldClass} name="status" defaultValue={selectedStatus}>
-                  <option value="">All statuses</option>
-                  <option value="visible">Publicly eligible</option>
-                  <option value="disabled">Disabled / private</option>
-                  <option value="pending">Awaiting classification</option>
-                  <option value="review">Administrator review</option>
-                  <option value="failed">Classification failed</option>
-                  <option value="deleted">Deleted; cleanup pending</option>
-                </select>
-              </label>
-              <label>
-                <span className={labelClass}>Classification method</span>
-                <select className={fieldClass} name="method" defaultValue={selectedMethod}>
-                  <option value="">All methods</option>
-                  <option value="ai">AI classified</option>
-                  <option value="manual">Administrator assigned</option>
-                  <option value="none">Not classified</option>
-                </select>
-              </label>
-              <div className="flex items-end gap-2 sm:col-span-2 xl:col-span-5">
-                <button type="submit" className={buttonClass}>Apply filters</button>
-                <a href="/admin/homepage#image-library" className={secondaryClass}>Clear filters</a>
-              </div>
-            </form>
 
             {visibleImages.length === 0 ? (
               <div className="rounded-xl border border-dashed border-gray-300 bg-white p-8 text-center text-sm text-gray-500">
@@ -460,128 +385,19 @@ export default async function HomepageImageManagementPage({
                       </div>
                     </div>
 
-                    <div className="space-y-4 border-t border-gray-100 p-4">
-                      {image.classification_status !== "deleted" && (
-                        <form action={updateHomepageImageDetails} className="grid gap-3 sm:grid-cols-2">
+                    <div className="flex flex-wrap items-center gap-2 border-t border-gray-100 p-4">
+                      {image.classification_status === "classified" && (
+                        <form action={setHomepageImageEnabled}>
                           <input type="hidden" name="id" value={image.id} />
-                          <label>
-                            <span className={labelClass}>Image title</span>
-                            <input className={fieldClass} name="title" defaultValue={image.title || image.original_filename} maxLength={180} required />
-                          </label>
-                          <label>
-                            <span className={labelClass}>Description</span>
-                            <input className={fieldClass} name="description" defaultValue={image.description || ""} maxLength={1000} />
-                          </label>
-                          <label>
-                            <span className={labelClass}>Alternative text</span>
-                            <input
-                              className={fieldClass}
-                              name="alt_text"
-                              defaultValue={image.alt_text}
-                              maxLength={300}
-                              required
-                            />
-                          </label>
-                          <label>
-                            <span className={labelClass}>Caption (optional)</span>
-                            <input
-                              className={fieldClass}
-                              name="caption"
-                              defaultValue={image.caption || ""}
-                              maxLength={240}
-                            />
-                          </label>
-                          <button type="submit" className={`${secondaryClass} sm:col-span-2 sm:justify-self-start`}>
-                            Save image details
-                          </button>
+                          <input type="hidden" name="enabled" value={image.is_enabled ? "false" : "true"} />
+                          <button type="submit" className={secondaryClass}>{image.is_enabled ? "Deactivate" : "Activate"}</button>
                         </form>
                       )}
-
-                      {image.classification_status !== "deleted" && (
-                        <form action={assignHomepageImageSector} className="flex flex-wrap items-end gap-3">
-                          <input type="hidden" name="id" value={image.id} />
-                          <label className="min-w-48 flex-1">
-                            <span className={labelClass}>Assign or change sector manually</span>
-                            <select className={fieldClass} name="sector" defaultValue={image.sector || ""} required>
-                              <option value="" disabled>Choose a sector</option>
-                              {sectorRows.filter((row) => row.is_active).map((row) => <option key={row.sector} value={row.sector}>{row.sector[0].toUpperCase() + row.sector.slice(1)}</option>)}
-                            </select>
-                          </label>
-                          <button type="submit" className={secondaryClass}>Save sector</button>
-                        </form>
-                      )}
-
-                      <div className="flex flex-wrap items-center gap-2">
-                        {["uploaded", "processing", "failed"].includes(image.classification_status) &&
-                          (image.classification_status === "failed" || !image.classification_uncertain) && (
-                          <form action={retryHomepageImageClassification}>
-                            <input type="hidden" name="id" value={image.id} />
-                            <button type="submit" className={secondaryClass}>
-                              {image.classification_status === "processing" ? "Requeue classification" : "Retry classification"}
-                            </button>
-                          </form>
-                        )}
-                        {image.classification_status === "classified" && (
-                          <>
-                            <form action={setHomepageImageEnabled}>
-                              <input type="hidden" name="id" value={image.id} />
-                              <input
-                                type="hidden"
-                                name="enabled"
-                                value={image.is_enabled ? "false" : "true"}
-                              />
-                              {!image.is_enabled && !(
-                                image.classification_suitable === true && image.classification_privacy_flags.length === 0 && image.classification_safety_flags.length === 0
-                              ) && (
-                                <div className="mb-2 grid gap-2 text-xs text-gray-700 sm:grid-cols-2">
-                                  <label className="flex gap-2"><input type="checkbox" name="manual_suitability_confirmed" value="yes" required />I reviewed this image and confirm it is suitable.</label>
-                                  <label className="flex gap-2"><input type="checkbox" name="manual_safety_confirmed" value="yes" required />I confirm there are no unresolved privacy or safety concerns.</label>
-                                </div>
-                              )}
-                              {!image.is_enabled && !image.usage_rights_confirmed && (
-                                <label className="mb-2 flex gap-2 text-xs text-gray-700"><input type="checkbox" name="rights_confirmed" value="yes" required />I confirm rights or permission for public use.</label>
-                              )}
-                              <button type="submit" className={secondaryClass}>
-                                {image.is_enabled ? "Hide from homepage" : "Show on homepage"}
-                              </button>
-                            </form>
-                            {image.is_enabled && (
-                              <>
-                                <form action={moveHomepageImage}>
-                                  <input type="hidden" name="id" value={image.id} />
-                                  <input type="hidden" name="direction" value="up" />
-                                  <button type="submit" className={secondaryClass} aria-label="Move image earlier in slideshow">
-                                    Move up
-                                  </button>
-                                </form>
-                                <form action={moveHomepageImage}>
-                                  <input type="hidden" name="id" value={image.id} />
-                                  <input type="hidden" name="direction" value="down" />
-                                  <button type="submit" className={secondaryClass} aria-label="Move image later in slideshow">
-                                    Move down
-                                  </button>
-                                </form>
-                              </>
-                            )}
-                          </>
-                        )}
-                        <form action={deleteHomepageImage}>
-                          <input type="hidden" name="id" value={image.id} />
-                          <DeleteHomepageImageButton
-                            retryCleanup={image.classification_status === "deleted"}
-                          />
-                        </form>
-                        {image.classification_status !== "deleted" && (
-                          <form action={rejectHomepageImage} className="flex min-w-56 flex-1 items-end gap-2">
-                            <input type="hidden" name="id" value={image.id} />
-                            <label className="min-w-0 flex-1">
-                              <span className="mb-1 block text-xs font-medium text-gray-700">Reject / keep private</span>
-                              <input className={fieldClass} name="reason" maxLength={500} required placeholder="Reason for rejection" />
-                            </label>
-                            <button type="submit" className="rounded-lg border border-red-300 px-3 py-2 text-sm font-semibold text-red-800 hover:bg-red-50">Reject</button>
-                          </form>
-                        )}
-                      </div>
+                      <form action={deleteHomepageImage}>
+                        <input type="hidden" name="id" value={image.id} />
+                        <DeleteHomepageImageButton retryCleanup={image.classification_status === "deleted"} />
+                      </form>
+                      {image.classification_status !== "deleted" && <a href="#upload-photographs" className={secondaryClass}>Upload replacement</a>}
                     </div>
                   </article>
                 ))}
@@ -589,35 +405,7 @@ export default async function HomepageImageManagementPage({
             )}
           </section>
 
-          <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-            <h2 className="text-lg font-semibold text-gray-900">Classification and publication history</h2>
-            <p className="mt-1 text-sm text-gray-600">Recent administrator-visible events contain status and decision metadata, not image bytes or provider credentials.</p>
-            <div className="mt-4 grid gap-5 lg:grid-cols-2">
-              <div><h3 className="font-semibold">AI attempts</h3><ul className="mt-2 max-h-72 space-y-2 overflow-auto text-sm">
-                {(attempts ?? []).map((attempt) => <li key={attempt.attempt_id} className="rounded-md bg-gray-50 p-2">
-                  <span className="font-medium capitalize">{attempt.status}</span>{attempt.sector ? ` · ${attempt.sector}` : ""}{attempt.confidence !== null ? ` · ${Math.round(Number(attempt.confidence) * 100)}%` : ""}
-                  <span className="block text-xs text-gray-500">{new Date(attempt.created_at).toLocaleString()} · {attempt.provider || "not started"}{attempt.model ? ` / ${attempt.model}` : ""}{attempt.requested_by ? ` · requested by ${actorNames.get(attempt.requested_by) || "administrator"}` : ""}</span>
-                  {(attempt.started_at || attempt.finished_at) && <span className="block text-xs text-gray-500">{attempt.started_at ? `Started ${new Date(attempt.started_at).toLocaleString()}` : ""}{attempt.started_at && attempt.finished_at ? " · " : ""}{attempt.finished_at ? `Finished ${new Date(attempt.finished_at).toLocaleString()}` : ""}</span>}
-                  {attempt.image_id && <a className="text-xs font-medium text-emerald-900 underline" href={`#image-${attempt.image_id}`}>Open image record</a>}
-                  <span className="block break-all font-mono text-[11px] text-gray-500">Attempt {attempt.attempt_id}</span>
-                  {attempt.decision_reason && <span className="block text-xs text-gray-600">{attempt.decision_reason}</span>}
-                  {attempt.reasoning && <span className="block text-xs text-gray-600">{attempt.reasoning}</span>}
-                  {(attempt.suitable === false || attempt.privacy_flags?.length || attempt.safety_flags?.length) && <span className="block text-xs font-medium text-amber-900">Suitability: {attempt.suitable === false ? "failed" : "passed"} · Privacy flags: {attempt.privacy_flags?.join(", ") || "none"} · Safety flags: {attempt.safety_flags?.join(", ") || "none"}</span>}
-                  {attempt.error_code && <span className="block text-xs font-medium text-amber-800">Recovery state: {attempt.error_code.replaceAll("_", " ")}</span>}
-                </li>)}
-                {!attempts?.length && <li className="text-sm text-gray-500">No classification attempts recorded.</li>}
-              </ul></div>
-              <div><h3 className="font-semibold">Administrator actions</h3><ul className="mt-2 max-h-72 space-y-2 overflow-auto text-sm">
-                {(events ?? []).map((event) => <li key={event.id} className="rounded-md bg-gray-50 p-2">
-                  <span className="font-medium">{event.event_type.replaceAll("_", " ")}</span>
-                  <span className="block text-xs text-gray-500">{new Date(event.created_at).toLocaleString()}{event.actor_id ? ` · ${actorNames.get(event.actor_id) || "administrator"}` : ""}</span>
-                  {event.image_id && <a className="text-xs font-medium text-emerald-900 underline" href={`#image-${event.image_id}`}>Open image record</a>}
-                  {event.details?.reason && <span className="block text-xs text-gray-600">{String(event.details.reason)}</span>}
-                </li>)}
-                {!events?.length && <li className="text-sm text-gray-500">No administrator events recorded.</li>}
-              </ul></div>
-            </div>
-          </section>
+
     </div>
   );
 }
