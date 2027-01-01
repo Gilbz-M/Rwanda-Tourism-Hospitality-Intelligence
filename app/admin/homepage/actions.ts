@@ -99,7 +99,7 @@ export async function uploadHomepageImages(
 ): Promise<HomepageUploadActionState> {
   void previousState;
   const { user, admin } = await requireHomepageAdmin();
-  const selectedSector = formString(formData, "sector");
+  const selectedSector = ""; // Always use AI classification; manual sector assignment is not accepted.
   if (selectedSector && !validSectors.has(selectedSector)) {
     return { submitted: true, message: "Choose a valid homepage sector or select automatic classification.", items: [] };
   }
@@ -384,94 +384,65 @@ export async function setHomepageImageEnabled(formData: FormData) {
     showActionError("A valid homepage visibility value is required.");
   }
   const enabled = enabledValue === "true";
-
-  const { data: current, error: readError } = await admin
-    .from("homepage_images")
-    .select("classification_status,sector,alt_text,storage_path,mime_type,usage_rights_confirmed,classification_suitable,classification_privacy_flags,classification_safety_flags,is_enabled")
-    .eq("id", id)
-    .maybeSingle();
-  if (readError || !current) {
+  const { data: current, error: readError } = await admin.from("homepage_images")
+    .select("classification_status,sector,alt_text,storage_path,mime_type,usage_rights_confirmed,classification_suitable,classification_privacy_flags,classification_safety_flags,classification_confidence")
+    .eq("id", id).maybeSingle();
+  if (readError || !current || current.classification_status === "deleted") {
     showActionError("Homepage image could not be found.");
   }
-  if (enabled && (current.classification_status !== "classified" || !current.sector)) {
-    showActionError("Only successfully classified images can be enabled.");
-  }
-  if (enabled && !current.alt_text?.trim()) {
-    showActionError("Add descriptive alternative text before enabling this image.");
-  }
+  const now = new Date().toISOString();
   if (!enabled) {
-    const now = new Date().toISOString();
-    const { data, error } = await admin.from("homepage_images")
-      .update({
-        is_enabled: false,
-        publication_method: null,
-        publication_decision_at: now,
-        publication_decision_by: user.id,
-        publication_decision_reason: "An administrator disabled public display; the image remains private.",
-        updated_at: now,
-      }).eq("id", id).select("id").maybeSingle();
-    if (error || !data) showActionError("Homepage image could not be hidden.");
-    await writeImageEvent(admin, {
-      image_id: id,
-      event_type: "image_disabled_manually",
-      actor_id: user.id,
-      details: { reason: "An administrator disabled public display." },
-    });
+    const { data, error } = await admin.from("homepage_images").update({
+      is_enabled: false, publication_method: null, publication_decision_at: now,
+      publication_decision_by: user.id,
+      publication_decision_reason: "An administrator deactivated this photograph; it remains private.",
+      updated_at: now,
+    }).eq("id", id).select("id").maybeSingle();
+    if (error || !data) showActionError("Homepage image could not be deactivated.");
+    await writeImageEvent(admin, { image_id: id, event_type: "image_disabled_manually", actor_id: user.id });
     revalidatePath("/"); revalidatePath("/admin/homepage");
     redirect("/admin/homepage?visibility=updated");
   }
-  if (!(await isActiveSector(admin, current.sector))) showActionError("The assigned sector is inactive, so this image cannot be public.");
-  if (!current.usage_rights_confirmed && formString(formData, "rights_confirmed") !== "yes") {
-    showActionError("Confirm that this image is licensed or otherwise permitted for public use.");
+
+  if (current.classification_status !== "classified" || !current.sector || !current.alt_text?.trim()) {
+    showActionError("Only fully classified photographs with accessible text can be activated.");
+  }
+  if (!current.usage_rights_confirmed || current.classification_suitable !== true ||
+      (current.classification_privacy_flags ?? []).length !== 0 ||
+      (current.classification_safety_flags ?? []).length !== 0) {
+    showActionError("This photograph did not pass the required rights, suitability, privacy and safety checks. It must remain private.");
+  }
+  if (!(await isActiveSector(admin, current.sector))) {
+    showActionError("The assigned sector is inactive, so this photograph cannot be activated.");
+  }
+  const [{ data: settings, error: settingsError }] = await Promise.all([
+    admin.from("homepage_image_settings").select("automatic_publication_enabled,confidence_threshold").eq("id", true).maybeSingle(),
+  ]);
+  if (settingsError || settings?.automatic_publication_enabled !== true) {
+    showActionError("Automatic publication is currently suspended. This photograph cannot be activated.");
+  }
+  const threshold = Number(settings.confidence_threshold ?? 0.85);
+  if (!Number.isFinite(Number(current.classification_confidence)) || Number(current.classification_confidence) < threshold) {
+    showActionError("This photograph is below the configured AI confidence threshold and must remain private.");
   }
   const { data: file, error: fileError } = await admin.storage.from(bucketName).download(current.storage_path);
-  if (fileError || !file || file.type !== current.mime_type) showActionError("The private image file is unavailable or has a MIME mismatch.");
+  if (fileError || !file || file.type !== current.mime_type) {
+    showActionError("The private image file is unavailable or has a MIME mismatch.");
+  }
   try {
     await sanitizeHomepageImage(new Uint8Array(await file.arrayBuffer()), current.mime_type as "image/jpeg" | "image/png" | "image/webp");
   } catch {
     showActionError("The image file failed decoding and safety validation.");
   }
-  const aiSafe = current.classification_suitable === true && current.classification_privacy_flags.length === 0 && current.classification_safety_flags.length === 0;
-  const manualAttestation = formString(formData, "manual_safety_confirmed") === "yes" &&
-    formString(formData, "manual_suitability_confirmed") === "yes";
-  if (!aiSafe && !manualAttestation) {
-    showActionError("Complete the administrator suitability and privacy/safety confirmations before enabling this image.");
-  }
-  const confirmedRights = current.usage_rights_confirmed || formString(formData, "rights_confirmed") === "yes";
-  const decisionReason = aiSafe
-    ? "Administrator explicitly enabled an image that passed AI suitability, privacy and safety checks."
-    : "Administrator explicitly confirmed image suitability and no unresolved privacy or safety concerns.";
-
-  const { data, error } = await admin
-    .from("homepage_images")
-    .update({ is_enabled: true, usage_rights_confirmed: confirmedRights,
-      usage_rights_confirmed_at: current.usage_rights_confirmed ? undefined : new Date().toISOString(),
-      usage_rights_confirmed_by: current.usage_rights_confirmed ? undefined : user.id,
-      classification_suitable: true, classification_privacy_flags: [], classification_safety_flags: [],
-      publication_method: "manual", publication_decision_at: new Date().toISOString(),
-      publication_decision_by: user.id, publication_decision_reason: decisionReason,
-      updated_at: new Date().toISOString() })
-    .eq("id", id)
-    .select("id")
-    .maybeSingle();
-  if (error || !data) {
-    showActionError(`Homepage image visibility could not be updated${error ? `: ${error.message}` : "."}`);
-  }
-
-  await writeImageEvent(admin, { image_id: id, event_type: "image_enabled_manually", actor_id: user.id,
-    details: {
-      sector: current.sector,
-      reason: decisionReason,
-      original_ai_suitability: current.classification_suitable,
-      original_ai_privacy_flags: current.classification_privacy_flags ?? [],
-      original_ai_safety_flags: current.classification_safety_flags ?? [],
-      administrator_confirmed_suitability: formString(formData, "manual_suitability_confirmed") === "yes",
-      administrator_confirmed_privacy_and_safety: formString(formData, "manual_safety_confirmed") === "yes",
-      usage_rights_confirmed: confirmedRights,
-    } });
-
-  revalidatePath("/");
-  revalidatePath("/admin/homepage");
+  const { data, error } = await admin.from("homepage_images").update({
+    is_enabled: true, publication_method: "manual", publication_decision_at: now,
+    publication_decision_by: user.id,
+    publication_decision_reason: "Administrator activated after all automated rights, AI confidence, suitability, privacy, safety, sector and file checks passed.",
+    updated_at: now,
+  }).eq("id", id).eq("classification_status", "classified").select("id").maybeSingle();
+  if (error || !data) showActionError("The photograph could not be activated. Refresh and try again.");
+  await writeImageEvent(admin, { image_id: id, event_type: "image_enabled_after_safety_checks", actor_id: user.id });
+  revalidatePath("/"); revalidatePath("/admin/homepage");
   redirect("/admin/homepage?visibility=updated");
 }
 
