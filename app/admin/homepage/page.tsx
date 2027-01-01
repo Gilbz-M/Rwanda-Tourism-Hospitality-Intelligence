@@ -13,7 +13,7 @@ type HomepageImageRow = {
   alt_text: string;
   classification_status: string;
   is_enabled: boolean;
-  description: string | null;
+  display_order: number;
 };
 
 const actionClass = "rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50";
@@ -42,7 +42,7 @@ export default async function HomepageImageManagementPage({
   const readiness = await inspectHomepageImageReadiness(supabase);
   const { data, error } = await supabase
     .from("homepage_images")
-    .select("id,original_filename,title,sector,alt_text,classification_status,is_enabled,description")
+    .select("id,original_filename,title,sector,alt_text,classification_status,is_enabled,display_order")
     .neq("classification_status", "deleted")
     .order("created_at", { ascending: false });
   const images = (data ?? []) as HomepageImageRow[];
@@ -109,7 +109,7 @@ export default async function HomepageImageManagementPage({
                     </label>
                     <label className="grid gap-1 text-xs font-semibold text-gray-600">
                       Publish to
-                      <select name="destination" defaultValue={image.description === "homepage-placement:hero" ? "hero" : "categories"} className="min-w-44 rounded-lg border border-gray-300 px-3 py-2 text-sm font-normal text-gray-900">
+                      <select name="destination" defaultValue={image.display_order === -1 ? "hero" : "categories"} className="min-w-44 rounded-lg border border-gray-300 px-3 py-2 text-sm font-normal text-gray-900">
                         <option value="hero">Homepage slideshow</option>
                         <option value="categories">Category section below</option>
                       </select>
