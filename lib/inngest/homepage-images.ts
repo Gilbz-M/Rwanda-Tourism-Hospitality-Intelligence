@@ -146,7 +146,7 @@ export const classifyHomepageImage = inngest.createFunction(
       if (claimError) throw new Error("Homepage classification attempt could not be claimed.");
       if (!claimed) return null;
       const { data, error } = await admin.from("homepage_images")
-        .select("id,storage_path,mime_type,classification_status,classification_attempt_id,usage_rights_confirmed,replacement_for")
+        .select("id,storage_path,mime_type,classification_status,classification_attempt_id,usage_rights_confirmed")
         .eq("id", imageId).eq("classification_attempt_id", attemptId).maybeSingle();
       if (error) throw new Error("Homepage image could not be loaded.");
       if (!data || data.classification_status === "deleted") {
