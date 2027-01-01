@@ -31,9 +31,12 @@ export default async function AdminLayout({
     redirect("/login");
   }
 
+  const { data: isSuperAdmin } = await supabase.rpc("is_super_admin");
+
   return (
     <AdminShell
       userName={profile.display_name || user.email || "Administrator"}
+      showZeus={isSuperAdmin === true}
     >
       {children}
     </AdminShell>
