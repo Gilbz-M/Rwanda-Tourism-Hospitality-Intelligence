@@ -27,7 +27,7 @@ const dangerClass =
 
 function noticeFor(params: Record<string, string | string[] | undefined>) {
   if (typeof params.uploaded === "string") {
-    return `${params.uploaded} image${params.uploaded === "1" ? "" : "s"} uploaded. AI checks are running; images remain private until they pass.`;
+    return `${params.uploaded} image${params.uploaded === "1" ? "" : "s"} uploaded. AI classification will publish each photo automatically when all required checks pass.`;
   }
   if (params.visibility === "updated") return "Image visibility updated.";
   if (params.deleted === "1") return "Image removed.";
