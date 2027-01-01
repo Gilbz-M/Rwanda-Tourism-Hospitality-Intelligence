@@ -34,49 +34,21 @@ export default async function OrchestrationPage() {
         </Link>
 
         <h1 className="mt-2 text-2xl font-bold text-gray-900">
-          Multi-Agent Orchestration
+          Research Activity
         </h1>
 
         <p className="mt-2 max-w-3xl text-sm text-gray-600">
-          Coordinate multiple AI agents to research, analyse, challenge
-          findings and prepare consolidated research drafts.
+          Track research progress and review completed research drafts.
         </p>
       </div>
-
-      <section className="grid gap-4 md:grid-cols-3">
-        <div className="rounded-xl border border-gray-200 bg-white p-5">
-          <h2 className="font-semibold text-gray-900">Sequential</h2>
-          <p className="mt-2 text-sm text-gray-600">
-            Agents work one after another. Each agent can build on the
-            previous agent&apos;s findings.
-          </p>
-        </div>
-
-        <div className="rounded-xl border border-gray-200 bg-white p-5">
-          <h2 className="font-semibold text-gray-900">Parallel</h2>
-          <p className="mt-2 text-sm text-gray-600">
-            Agents independently investigate the task at the same time.
-            Their contributions are consolidated afterwards.
-          </p>
-        </div>
-
-        <div className="rounded-xl border border-gray-200 bg-white p-5">
-          <h2 className="font-semibold text-gray-900">Debate</h2>
-          <p className="mt-2 text-sm text-gray-600">
-            Agents produce independent analyses, critique findings and
-            contribute to a consolidated research draft.
-          </p>
-        </div>
-      </section>
 
       <section className="rounded-xl border border-gray-200 bg-white p-6">
         <div className="mb-5">
           <h2 className="text-lg font-semibold text-gray-900">
-            Start an orchestration
+            Start research manually
           </h2>
           <p className="mt-1 text-sm text-gray-600">
-            Select a research task, collaboration strategy and enabled
-            agents.
+            Use this only for a draft task that has not already been started from Research Requests.
           </p>
         </div>
 
@@ -96,11 +68,10 @@ export default async function OrchestrationPage() {
       <section>
         <div className="mb-5">
           <h2 className="text-lg font-semibold text-gray-900">
-            Execution monitoring
+            Research progress
           </h2>
           <p className="mt-1 text-sm text-gray-600">
-            Monitor active and previous runs, inspect agent contributions,
-            review errors, cancel active runs or retry unsuccessful runs.
+            Research runs update automatically. Open a run only when you need to inspect an issue or retry failed work.
           </p>
         </div>
 
