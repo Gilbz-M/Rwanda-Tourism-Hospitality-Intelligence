@@ -423,3 +423,76 @@ export async function deleteHomepageImage(formData: FormData) {
   redirect("/admin/homepage?deleted=1");
 }
 
+
+
+export async function manuallyClassifyAndPublishHomepageImage(formData: FormData) {
+  const { user, admin } = await requireHomepageAdmin();
+  const id = assertImageId(formString(formData, "id"));
+  const sector = formString(formData, "sector");
+  const destination = formString(formData, "destination");
+  if (!["tourism", "hospitality", "aviation"].includes(sector)) {
+    showActionError("Choose Tourism, Hospitality, or Aviation.");
+  }
+  if (destination !== "hero" && destination !== "categories") {
+    showActionError("Choose a homepage publishing destination.");
+  }
+
+  const { data: image, error } = await admin.from("homepage_images")
+    .select("id,title,original_filename,storage_path,mime_type,classification_status,classification_attempt_id,usage_rights_confirmed")
+    .eq("id", id).maybeSingle();
+  if (error || !image || image.classification_status === "deleted") {
+    showActionError("The photograph could not be found.");
+  }
+  if (image.usage_rights_confirmed !== true) {
+    showActionError("Confirm usage permission for this photograph before publishing it.");
+  }
+
+  const { data: file, error: fileError } = await admin.storage.from(bucketName).download(image.storage_path);
+  if (fileError || !file || file.type !== image.mime_type) {
+    showActionError("The photograph file could not be opened.");
+  }
+  try {
+    await sanitizeHomepageImage(
+      new Uint8Array(await file.arrayBuffer()),
+      image.mime_type as "image/jpeg" | "image/png" | "image/webp",
+    );
+  } catch {
+    showActionError("The photograph file is invalid and cannot be published.");
+  }
+
+  const now = new Date().toISOString();
+  await supersedeAttempt(admin, image.classification_attempt_id, "administrator_manually_classified");
+  const { data: updated, error: updateError } = await admin.from("homepage_images").update({
+    title: image.title || image.original_filename,
+    sector,
+    alt_text: image.title || image.original_filename,
+    description: destination === "hero" ? "homepage-placement:hero" : "homepage-placement:categories",
+    classification_method: "manual",
+    classification_reasoning: "Manually classified and placed by a homepage administrator.",
+    classification_uncertain: false,
+    classification_suitable: true,
+    classification_privacy_flags: [],
+    classification_safety_flags: [],
+    classification_status: "classified",
+    classification_error: null,
+    is_enabled: true,
+    publication_method: "manual",
+    publication_decision_at: now,
+    publication_decision_by: user.id,
+    publication_decision_reason: "Manually classified and published by an administrator.",
+    classified_at: now,
+    updated_at: now,
+  }).eq("id", id).neq("classification_status", "deleted").select("id").maybeSingle();
+  if (updateError || !updated) {
+    showActionError("The photograph could not be manually classified and published.");
+  }
+  await writeImageEvent(admin, {
+    image_id: id,
+    event_type: "image_manually_classified_and_published",
+    actor_id: user.id,
+    details: { sector, destination },
+  });
+  revalidatePath("/");
+  revalidatePath("/admin/homepage");
+  redirect("/admin/homepage?visibility=updated");
+}
