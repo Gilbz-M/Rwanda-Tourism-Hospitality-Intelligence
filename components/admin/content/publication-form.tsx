@@ -55,7 +55,7 @@ export default function PublicationForm({
         <div>
           <p className="publication-form__eyebrow">{mode === "create" ? "NEW PUBLICATION" : "PUBLICATION EDITOR"}</p>
           <h2>{mode === "create" ? "Create a publication" : "Edit publication draft"}</h2>
-          <p>Write visually. Formatting, links, tables and image credits are preserved when saved.</p>
+          <p>Keep the title, field, summary and article clear. Advanced search settings are handled automatically.</p>
         </div>
         {mode === "edit" && initial.status && (
           <span className={`publication-status publication-status--${initial.status}`}>
@@ -95,16 +95,7 @@ export default function PublicationForm({
           </select>
         </label>
 
-        {mode === "create" && (
-          <label className="publication-form__field">
-            <span className={labelClass}>Save action</span>
-            <select name="status" value={values.status ?? "draft"} onChange={(event) => set("status", event.target.value as "draft" | "in_review")} className={inputClass}>
-              <option value="draft">Save as draft</option>
-              <option value="in_review">Submit for editorial review</option>
-            </select>
-            <small>Review submission is a human action. It does not publish the article.</small>
-          </label>
-        )}
+        {mode === "create" && <input type="hidden" name="status" value="draft" />}
 
         <label className="publication-form__field publication-form__field--wide">
           <span className={labelClass}>Executive summary</span>
@@ -131,14 +122,8 @@ export default function PublicationForm({
           <small>At least 50 readable characters. Existing Markdown drafts open as formatted content.</small>
         </div>
 
-        <label className="publication-form__field">
-          <span className={labelClass}>SEO title</span>
-          <input name="seo_title" maxLength={250} value={values.seoTitle} onChange={(event) => set("seoTitle", event.target.value)} className={inputClass} />
-        </label>
-        <label className="publication-form__field">
-          <span className={labelClass}>SEO description</span>
-          <textarea name="seo_description" maxLength={1000} rows={2} value={values.seoDescription} onChange={(event) => set("seoDescription", event.target.value)} className={inputClass} />
-        </label>
+        <input type="hidden" name="seo_title" value={values.seoTitle} />
+        <input type="hidden" name="seo_description" value={values.seoDescription} />
       </div>
 
       <div className="publication-form__footer">
