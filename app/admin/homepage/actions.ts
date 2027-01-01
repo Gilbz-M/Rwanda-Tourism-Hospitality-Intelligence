@@ -429,12 +429,8 @@ export async function manuallyClassifyAndPublishHomepageImage(formData: FormData
   const { user, admin } = await requireHomepageAdmin();
   const id = assertImageId(formString(formData, "id"));
   const sector = formString(formData, "sector");
-  const destination = formString(formData, "destination");
   if (!["tourism", "hospitality", "aviation"].includes(sector)) {
     showActionError("Choose Tourism, Hospitality, or Aviation.");
-  }
-  if (destination !== "hero" && destination !== "categories") {
-    showActionError("Choose a homepage publishing destination.");
   }
 
   const { data: image, error } = await admin.from("homepage_images")
@@ -466,7 +462,7 @@ export async function manuallyClassifyAndPublishHomepageImage(formData: FormData
     title: image.title || image.original_filename,
     sector,
     alt_text: image.title || image.original_filename,
-    display_order: destination === "hero" ? -1 : -2,
+    display_order: 0,
     classification_method: "manual",
     classification_reasoning: "Manually classified and placed by a homepage administrator.",
     classification_uncertain: false,
@@ -500,7 +496,7 @@ export async function manuallyClassifyAndPublishHomepageImage(formData: FormData
     image_id: id,
     event_type: "image_manually_classified_and_published",
     actor_id: user.id,
-    details: { sector, destination },
+    details: { sector, destination: "homepage_and_category" },
   });
   revalidatePath("/");
   revalidatePath("/admin/homepage");
