@@ -109,9 +109,8 @@ export default function HomepageImageUploadForm({
             {replacementFor ? "Replace photograph" : "Upload photographs"}
           </h2>
           <p className="mt-1 max-w-3xl text-sm leading-6 text-gray-600">
-            Select up to two rights-confirmed images. AI classification runs in
-            the background; a queued or processing image will not be available
-            to visitors until it passes the publication checks.
+            Select up to two photographs. AI classifies each image and publishes it
+            automatically when it passes the required checks.
           </p>
         </div>
         <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-900">
@@ -163,7 +162,7 @@ export default function HomepageImageUploadForm({
             Drop photographs here or browse files
           </span>
           <span className="mt-1 text-xs text-gray-600">
-            {replacementFor ? "Choose one replacement file." : "Two files maximum; 20 MB combined."} Images are validated and re-encoded on the server before private storage.
+            {replacementFor ? "Choose one replacement file." : "Two files maximum; 20 MB combined."} Images are securely validated before automatic publication.
           </span>
         </label>
 
