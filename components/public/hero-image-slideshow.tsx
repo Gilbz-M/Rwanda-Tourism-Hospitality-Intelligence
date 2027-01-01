@@ -22,7 +22,7 @@ export default function HeroImageSlideshow({ images }: { images: PublicHomepageI
     if (order.length < 2) return;
     const timer = window.setInterval(() => {
       setActive((current) => (current + 1) % order.length);
-    }, 5000);
+    }, 9000);
     return () => window.clearInterval(timer);
   }, [order.length]);
 
@@ -43,7 +43,7 @@ export default function HeroImageSlideshow({ images }: { images: PublicHomepageI
             fill
             priority
             sizes="(max-width: 900px) 90vw, 45vw"
-            className="object-cover"
+            className="homepage-slideshow-image object-cover"
           />
         ) : (
           <div className="flex h-full items-end bg-gradient-to-br from-[#c4c2a6] via-[#66816c] to-[#294d3e] p-7">
