@@ -48,6 +48,20 @@ export type ResearchPublicationResult = {
   topicId: string | null;
 };
 
+function inferCategoryFromText(text: string): PublicationCategory | null {
+  const normalized = text.toLowerCase();
+  const keywords: Record<PublicationCategory, string[]> = {
+    tourism: ["tourism", "tourist", "visitor", "destination", "safari", "attraction", "tour operator", "national park", "visitor arrivals", "travel receipts"],
+    hospitality: ["hospitality", "hotel", "hotels", "accommodation", "restaurant", "resort", "lodging", "guesthouse", "food and beverage", "room occupancy"],
+    aviation: ["aviation", "airport", "airline", "flight", "aircraft", "air cargo", "air transport", "rwandair", "civil aviation"],
+  };
+  const scores = (Object.entries(keywords) as Array<[PublicationCategory, string[]]>)
+    .map(([category, terms]) => [category, terms.reduce((score, term) => score + (normalized.includes(term) ? 1 : 0), 0)] as const)
+    .sort((a, b) => b[1] - a[1]);
+  if (scores[0][1] === 0 || scores[0][1] === scores[1][1]) return null;
+  return scores[0][0];
+}
+
 function inferCategory(departments: Array<string | null>): PublicationCategory | null {
   const counts: Record<PublicationCategory, number> = {
     tourism: 0,
@@ -161,7 +175,7 @@ export async function ensureResearchRunPublication(args: {
   if (agentsError) throw new Error("The generating-agent metadata could not be loaded.");
 
   const requestSector = task.instructions.match(/COMMISSIONED RESEARCH REQUEST\s*\((TOURISM|HOSPITALITY|AVIATION)\)/i)?.[1]?.toLowerCase() as PublicationCategory | undefined;
-  const category = args.requestedCategory ?? requestSector ?? inferCategory((agents ?? []).map((agent) => agent.department));
+  const category = args.requestedCategory ?? requestSector ?? inferCategoryFromText(\`\${task.title} \${task.instructions ?? ""}\`) ?? inferCategory((agents ?? []).map((agent) => agent.department));
   if (!category) {
     throw new Error("The research field could not be identified. Set the task department to Tourism, Hospitality, or Aviation and retry.");
   }
