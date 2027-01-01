@@ -194,7 +194,7 @@ export default function RunMonitor() {
 
     const interval = window.setInterval(() => {
       void refresh();
-    }, 5000);
+    }, 15000);
 
     return () => {
       window.clearTimeout(initial);
@@ -298,8 +298,7 @@ export default function RunMonitor() {
             Execution monitoring
           </h2>
           <p className="mt-1 text-sm text-gray-500">
-            Run status and agent progress refresh automatically every five
-            seconds.
+            Run status and progress refresh automatically every 15 seconds.
           </p>
         </div>
 
