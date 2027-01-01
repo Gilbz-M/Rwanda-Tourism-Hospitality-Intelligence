@@ -18,7 +18,7 @@ test("homepage uploads always enter AI classification and cannot bypass safety t
   const actions = await read("app/admin/homepage/actions.ts");
   const upload = actions.slice(actions.indexOf("export async function uploadHomepageImages"), actions.indexOf("export async function setHomepageImageEnabled"));
   assert.match(upload, /classification_status: "uploaded"/);
-  assert.match(upload, /classification_attempts").insert/);
+  assert.match(upload, /classification_attempts"\)\.insert/);
   assert.match(upload, /homepage\/image\.uploaded/);
   assert.doesNotMatch(actions, /assignHomepageImageSector|manual_safety_confirmed|manual_suitability_confirmed/);
   const form = await read("components/admin/homepage/image-upload-form.tsx");
