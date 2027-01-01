@@ -36,7 +36,7 @@ export async function getPublicHomepageImages(): Promise<
     .select("id,sector,alt_text,caption,description")
     .eq("classification_status", "classified")
     .eq("is_enabled", true)
-    .neq("description", "homepage-placement:hero")
+    .or("description.is.null,description.neq.homepage-placement:hero")
     .order("display_order", { ascending: true })
     .order("created_at", { ascending: false });
 
@@ -68,7 +68,7 @@ export async function getPublicHomepageHeroImages(): Promise<PublicHomepageImage
     .select("id,sector,alt_text,caption,description")
     .eq("classification_status", "classified")
     .eq("is_enabled", true)
-    .neq("description", "homepage-placement:categories")
+    .or("description.is.null,description.neq.homepage-placement:categories")
     .order("created_at", { ascending: false });
 
   if (error) {
