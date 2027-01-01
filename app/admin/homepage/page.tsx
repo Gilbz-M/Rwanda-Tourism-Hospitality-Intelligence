@@ -106,7 +106,7 @@ export default async function HomepageImageManagementPage({
     { label: "Total photographs", value: liveImages.length },
     { label: "Published photographs", value: liveImages.filter((image) => isPubliclyEligible(image, activeSectors)).length },
     { label: "Awaiting AI classification", value: liveImages.filter((image) => ["uploaded", "processing"].includes(image.classification_status)).length },
-    { label: "Awaiting administrator review", value: liveImages.filter((image) => image.classification_status === "classified" && !image.is_enabled).length },
+    { label: "Private photographs", value: liveImages.filter((image) => image.classification_status === "classified" && !image.is_enabled).length },
     { label: "Failed classifications", value: liveImages.filter((image) => image.classification_status === "failed").length },
     { label: "Disabled photographs", value: liveImages.filter((image) => !image.is_enabled).length },
   ];
