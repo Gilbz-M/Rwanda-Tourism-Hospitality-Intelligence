@@ -254,6 +254,13 @@ export async function uploadHomepageImages(
   };
 }
 
+async function isActiveSector(admin: ReturnType<typeof createAdminClient>, sector: string) {
+  const { data, error } = await admin.from("homepage_image_sectors")
+    .select("sector").eq("sector", sector).eq("is_active", true).maybeSingle();
+  if (error) showActionError("Homepage sector configuration could not be checked.");
+  return Boolean(data);
+}
+
 export async function setHomepageImageEnabled(formData: FormData) {
   const { user, admin } = await requireHomepageAdmin();
   const id = assertImageId(formString(formData, "id"));
