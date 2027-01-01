@@ -4,7 +4,6 @@ import SectorImageSlideshow from "@/components/public/sector-image-slideshow";
 
 const researchAreas = [
   {
-    number: "01",
     title: "Tourism",
     key: "tourism",
     image: "/images/sector-tourism.svg",
@@ -14,7 +13,6 @@ const researchAreas = [
     topics: ["Destination management", "Visitor economy", "Ecotourism"],
   },
   {
-    number: "02",
     title: "Hospitality",
     key: "hospitality",
     image: "/images/sector-hospitality.svg",
@@ -24,7 +22,6 @@ const researchAreas = [
     topics: ["Accommodation", "Hospitality skills", "Food service"],
   },
   {
-    number: "03",
     title: "Aviation",
     key: "aviation",
     image: "/images/sector-aviation.svg",
@@ -62,12 +59,8 @@ export default async function HomepageSectorGrid() {
         {researchAreas.map((area) => (
           <article
             className="research-card transition hover:bg-[#f1efe7]"
-            key={area.number}
+            key={area.key}
           >
-            <div className="card-top">
-              <span>{area.number} / 03</span>
-              <span aria-hidden="true">↗</span>
-            </div>
             <SectorImageSlideshow
               sector={area.title}
               images={imagesBySector[area.key]}
