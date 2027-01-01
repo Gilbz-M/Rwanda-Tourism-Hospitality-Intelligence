@@ -37,7 +37,7 @@ $$;
 
 drop trigger if exists homepage_image_deactivate_replaced on public.homepage_images;
 create trigger homepage_image_deactivate_replaced
-  after insert or update of is_enabled, classification_status, publication_method
+  after insert or update
   on public.homepage_images
   for each row execute function public.deactivate_replaced_homepage_image();
 
