@@ -78,6 +78,21 @@ export async function createPublicationFromResearchRun(formData: FormData) {
     redirect(`/admin/content/${result.id}?error=A+draft+from+this+run+already+exists.+The+existing+publication+was+opened`);
   }
 
+  if (result.created && !(await recordEditorialAudit({
+    userId: user.id,
+    action: "publication.draft_created_from_research_run",
+    publicationId: result.id,
+    details: {
+      source_run_id: runId,
+      claim_count: result.claimCount,
+      linked_source_count: result.sourceCount,
+      topic_linked: Boolean(result.topicId),
+      output_status: "draft",
+    },
+  }))) {
+    redirect(`/admin/content/${result.id}?error=${encodeURIComponent("The AI research draft was created, but its audit record could not be confirmed. Contact a Super Admin before review.")}`);
+  }
+
   // Move the generated draft directly into the human review queue.
   // This is a submission for review, never an approval or publication.
   let reviewSubmission;
@@ -95,21 +110,6 @@ export async function createPublicationFromResearchRun(formData: FormData) {
     details: { from_status: "draft", to_status: "in_review", source: "completed_research_run" },
   }))) {
     redirect(`/admin/content/${result.id}?error=${encodeURIComponent("The draft entered review, but its audit record could not be confirmed. Contact a Super Admin.")}`);
-  }
-
-  if (result.created && !(await recordEditorialAudit({
-    userId: user.id,
-    action: "publication.draft_created_from_research_run",
-    publicationId: result.id,
-    details: {
-      source_run_id: runId,
-      claim_count: result.claimCount,
-      linked_source_count: result.sourceCount,
-      topic_linked: Boolean(result.topicId),
-      output_status: "draft",
-    },
-  }))) {
-    redirect(`/admin/content/${result.id}?error=${encodeURIComponent("The AI research draft was created, but its audit record could not be confirmed. Contact a Super Admin before review.")}`);
   }
 
   revalidatePath("/admin/content");
