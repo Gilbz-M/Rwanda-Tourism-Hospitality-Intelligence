@@ -8,7 +8,7 @@ test("database commit is attempt-scoped and rechecks automatic publication gates
   const migration = await read("supabase/migrations/20261231120000_homepage_image_publication_safety.sql");
   assert.match(migration, /classification_attempt_id = p_attempt_id/);
   assert.match(migration, /automatic_publication_enabled = true/);
-  assert.match(migration, /p_confidence >= s\\.confidence_threshold/);
+  assert.match(migration, /p_confidence >= s\.confidence_threshold/);
   assert.match(migration, /usage_rights_confirmed = true/);
   assert.match(migration, /classification_privacy_flags = coalesce/);
   assert.match(migration, /grant execute on function public\.complete_homepage_image_attempt[\s\S]*to service_role/);
@@ -28,7 +28,6 @@ test("homepage uploads always enter AI classification and cannot bypass safety t
 test("replacement stays staged until the new image is automatically published", async () => {
   const migration = await read("supabase/migrations/20270101190000_homepage_image_staged_replacement.sql");
   const actions = await read("app/admin/homepage/actions.ts");
-  const worker = await read("lib/inngest/homepage-images.ts");
   assert.match(migration, /add column if not exists replacement_for/);
   assert.match(actions, /replacement_for: replacementFor \|\| null/);
   assert.match(migration, /create trigger homepage_image_deactivate_replaced/);
