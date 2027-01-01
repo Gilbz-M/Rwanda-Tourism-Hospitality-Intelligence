@@ -175,7 +175,7 @@ export async function ensureResearchRunPublication(args: {
   if (agentsError) throw new Error("The generating-agent metadata could not be loaded.");
 
   const requestSector = task.instructions.match(/COMMISSIONED RESEARCH REQUEST\s*\((TOURISM|HOSPITALITY|AVIATION)\)/i)?.[1]?.toLowerCase() as PublicationCategory | undefined;
-  const category = args.requestedCategory ?? requestSector ?? inferCategoryFromText(\`\${task.title} \${task.instructions ?? ""}\`) ?? inferCategory((agents ?? []).map((agent) => agent.department));
+  const category = args.requestedCategory ?? requestSector ?? inferCategoryFromText(task.title + " " + (task.instructions ?? "")) ?? inferCategory((agents ?? []).map((agent) => agent.department));
   if (!category) {
     throw new Error("The research field could not be identified. Set the task department to Tourism, Hospitality, or Aviation and retry.");
   }
