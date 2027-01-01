@@ -24,13 +24,6 @@ async function writeImageEvent(admin: ReturnType<typeof createAdminClient>, even
   if (error) console.error("[HOMEPAGE IMAGES] Could not write an image workflow event.", { eventType: event.event_type, code: error.code });
 }
 
-async function isActiveSector(admin: ReturnType<typeof createAdminClient>, sector: string) {
-  const { data, error } = await admin.from("homepage_image_sectors")
-    .select("sector").eq("sector", sector).eq("is_active", true).maybeSingle();
-  if (error) showActionError("Homepage sector configuration could not be checked.");
-  return Boolean(data);
-}
-
 async function requireHomepageAdmin() {
   const supabase = await createClient();
   const {
@@ -81,7 +74,6 @@ export async function uploadHomepageImages(
 ): Promise<HomepageUploadActionState> {
   void previousState;
   const { user, admin } = await requireHomepageAdmin();
-  const selectedSector = "";
   const replacementFor = formString(formData, "replacement_for");
   if (replacementFor && !uuidPattern.test(replacementFor)) {
     return { submitted: true, message: "The image selected for replacement is invalid.", items: [] };
@@ -95,9 +87,6 @@ export async function uploadHomepageImages(
   }
   if (formString(formData, "rights_confirmed") !== "yes") {
     return { submitted: true, message: "Confirm that you have the rights or permission to use every selected photograph.", items: [] };
-  }
-  if (selectedSector && !(await isActiveSector(admin, selectedSector))) {
-    return { submitted: true, message: "The selected tourism sector is inactive. Choose an active sector.", items: [] };
   }
   let readiness;
   try {
@@ -145,7 +134,7 @@ export async function uploadHomepageImages(
 
   for (const { file, mimeType } of validatedFiles) {
     const imageId = crypto.randomUUID();
-    const attemptId = selectedSector ? null : crypto.randomUUID();
+    const attemptId = crypto.randomUUID();
     const extension = mimeType === "image/jpeg" ? "jpg" : mimeType.slice("image/".length);
     const storagePath = `homepage/${imageId}.${extension}`;
     const title = safeFilename(file.name).replace(/\.[^.]+$/, "").slice(0, 180) || "Homepage image";
@@ -174,12 +163,12 @@ export async function uploadHomepageImages(
         title,
         mime_type: mimeType,
         file_size_bytes: sanitized.bytes.length,
-        sector: selectedSector || null,
+        sector: null,
         replacement_for: replacementFor || null,
-        classification_method: selectedSector ? "manual" : null,
-        classification_reasoning: selectedSector ? "Sector assigned manually by an administrator during upload." : null,
-        classification_status: selectedSector ? "classified" : "uploaded",
-        classified_at: selectedSector ? new Date().toISOString() : null,
+        classification_method: null,
+        classification_reasoning: null,
+        classification_status: "uploaded",
+        classified_at: null,
         is_enabled: false,
         usage_rights_confirmed: true,
         usage_rights_confirmed_at: new Date().toISOString(),
@@ -226,7 +215,7 @@ export async function uploadHomepageImages(
         }
       }
       await writeImageEvent(admin, { image_id: imageId, attempt_id: attemptId || undefined,
-        event_type: "image_uploaded", actor_id: user.id, details: { sector: selectedSector || null, sanitized: true } });
+        event_type: "image_uploaded", actor_id: user.id, details: { sector: null, replacementFor: replacementFor || null, sanitized: true } });
       items.push({
         fileName: safeFilename(file.name),
         status: "uploaded",
