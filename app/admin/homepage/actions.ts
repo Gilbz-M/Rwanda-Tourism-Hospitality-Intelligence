@@ -24,6 +24,22 @@ async function writeImageEvent(admin: ReturnType<typeof createAdminClient>, even
   if (error) console.error("[HOMEPAGE IMAGES] Could not write an image workflow event.", { eventType: event.event_type, code: error.code });
 }
 
+async function supersedeAttempt(admin: ReturnType<typeof createAdminClient>, attemptId: string | null, reason: string) {
+  if (!attemptId) return;
+  const { error } = await admin
+    .from("homepage_image_classification_attempts")
+    .update({
+      status: "superseded",
+      finished_at: new Date().toISOString(),
+      error_code: reason,
+    })
+    .eq("attempt_id", attemptId)
+    .in("status", ["queued", "processing"]);
+  if (error) {
+    console.error("[HOMEPAGE IMAGES] Could not supersede a deleted image classification attempt.", { code: error.code });
+  }
+}
+
 async function requireHomepageAdmin() {
   const supabase = await createClient();
   const {
