@@ -183,7 +183,7 @@ export async function uploadHomepageImages(
         mime_type: mimeType,
         file_size_bytes: sanitized.bytes.length,
         sector: null,
-        replacement_for: replacementFor || null,
+        ...(replacementFor ? { replacement_for: replacementFor } : {}),
         classification_method: null,
         classification_reasoning: null,
         classification_status: "uploaded",
@@ -308,8 +308,8 @@ export async function setHomepageImageEnabled(formData: FormData) {
     redirect("/admin/homepage?visibility=updated");
   }
 
-  if (current.classification_status !== "classified" || !current.sector || !current.alt_text?.trim()) {
-    showActionError("Only fully classified photographs with accessible text can be activated.");
+  if (current.classification_status !== "classified" || !current.sector) {
+    showActionError("Only successfully classified photographs can be activated.");
   }
   if (!current.usage_rights_confirmed || current.classification_suitable !== true ||
       (current.classification_privacy_flags ?? []).length !== 0 ||
