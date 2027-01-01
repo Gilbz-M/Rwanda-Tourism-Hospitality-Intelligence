@@ -484,7 +484,17 @@ export async function manuallyClassifyAndPublishHomepageImage(formData: FormData
     updated_at: now,
   }).eq("id", id).neq("classification_status", "deleted").select("id").maybeSingle();
   if (updateError || !updated) {
-    showActionError("The photograph could not be manually classified and published.");
+    console.error("[HOMEPAGE IMAGES] Manual classification/publication failed.", {
+      imageId: id,
+      code: updateError?.code ?? null,
+      message: updateError?.message ?? "The update matched no image row.",
+      details: updateError?.details ?? null,
+      hint: updateError?.hint ?? null,
+    });
+    const reason = updateError
+      ? updateError.message + (updateError.code ? " (code " + updateError.code + ")" : "")
+      : "The image record was not updated. Refresh the page and try again.";
+    showActionError("Could not publish this photograph: " + reason);
   }
   await writeImageEvent(admin, {
     image_id: id,
