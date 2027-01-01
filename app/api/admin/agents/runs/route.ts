@@ -75,7 +75,7 @@ export async function GET(request: Request) {
         "id, task_id, status, orchestration_mode, output_status, final_output, error_message, cancel_requested, created_at, started_at, completed_at"
       )
       .order("created_at", { ascending: false })
-      .limit(20);
+      .limit(10);
 
     if (runId) {
       runsQuery = admin
