@@ -14,7 +14,6 @@ import { inspectHomepageImageReadiness } from "@/lib/homepage-images/readiness";
 import type { HomepageUploadActionState } from "@/lib/homepage-images/types";
 
 const bucketName = "homepage-images";
-const validSectors = new Set(["tourism", "hospitality", "aviation"]);
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -23,23 +22,6 @@ async function writeImageEvent(admin: ReturnType<typeof createAdminClient>, even
 }) {
   const { error } = await admin.from("homepage_image_events").insert({ ...event, details: event.details ?? {} });
   if (error) console.error("[HOMEPAGE IMAGES] Could not write an image workflow event.", { eventType: event.event_type, code: error.code });
-}
-
-async function supersedeAttempt(
-  admin: ReturnType<typeof createAdminClient>,
-  attemptId: string | null,
-  errorCode: string,
-) {
-  if (!attemptId) return;
-  const { error } = await admin.from("homepage_image_classification_attempts")
-    .update({
-      status: "superseded",
-      finished_at: new Date().toISOString(),
-      error_code: errorCode,
-    })
-    .eq("attempt_id", attemptId)
-    .in("status", ["queued", "processing"]);
-  if (error) showActionError("The active classification attempt could not be safely stopped.");
 }
 
 async function isActiveSector(admin: ReturnType<typeof createAdminClient>, sector: string) {
@@ -99,10 +81,7 @@ export async function uploadHomepageImages(
 ): Promise<HomepageUploadActionState> {
   void previousState;
   const { user, admin } = await requireHomepageAdmin();
-  const selectedSector = ""; // Always use AI classification; manual sector assignment is not accepted.
-  if (selectedSector && !validSectors.has(selectedSector)) {
-    return { submitted: true, message: "Choose a valid homepage sector or select automatic classification.", items: [] };
-  }
+  const selectedSector = "";
   if (formString(formData, "rights_confirmed") !== "yes") {
     return { submitted: true, message: "Confirm that you have the rights or permission to use every selected photograph.", items: [] };
   }
@@ -274,108 +253,6 @@ export async function uploadHomepageImages(
   };
 }
 
-export async function updateHomepageImageDetails(formData: FormData) {
-  const { user, admin } = await requireHomepageAdmin();
-  const id = assertImageId(formString(formData, "id"));
-  const title = formString(formData, "title");
-  const description = formString(formData, "description");
-  const altText = formString(formData, "alt_text");
-  const caption = formString(formData, "caption");
-
-  if (!title || title.length > 180 || description.length > 1000 || !altText || altText.length > 300 || caption.length > 240) {
-    showActionError("Enter a title (maximum 180), description (maximum 1,000), alt text (maximum 300), and caption (maximum 240) characters.");
-  }
-
-  const { data, error } = await admin
-    .from("homepage_images")
-    .update({
-      title,
-      description: description || null,
-      alt_text: altText,
-      caption: caption || null,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", id)
-    .neq("classification_status", "deleted")
-    .select("id")
-    .maybeSingle();
-
-  if (error || !data) {
-    showActionError(`Homepage image details could not be updated${error ? `: ${error.message}` : "."}`);
-  }
-  await writeImageEvent(admin, { image_id: id, event_type: "image_metadata_updated", actor_id: user.id,
-    details: { fields: ["title", "description", "alt_text", "caption"] } });
-
-  revalidatePath("/");
-  revalidatePath("/admin/homepage");
-  redirect("/admin/homepage?updated=1");
-}
-
-export async function assignHomepageImageSector(formData: FormData) {
-  const { user, admin } = await requireHomepageAdmin();
-  const id = assertImageId(formString(formData, "id"));
-  const sector = formString(formData, "sector");
-  if (!validSectors.has(sector)) {
-    showActionError("Choose Tourism, Hospitality or Aviation.");
-  }
-  if (!(await isActiveSector(admin, sector))) showActionError("That sector is inactive.");
-
-  const { data: current, error: readError } = await admin.from("homepage_images")
-    .select("classification_attempt_id,classification_status")
-    .eq("id", id)
-    .maybeSingle();
-  if (readError || !current || current.classification_status === "deleted") {
-    showActionError("Homepage image could not be found.");
-  }
-  let updateQuery = admin
-    .from("homepage_images")
-    .update({
-      sector,
-      classification_method: "manual",
-      classification_reasoning: "Sector assigned manually by an administrator.",
-      classification_confidence: null,
-      classification_uncertain: false,
-      classification_suitable: null,
-      classification_privacy_flags: [],
-      classification_safety_flags: [],
-      classification_status: "classified",
-      classification_error: null,
-      is_enabled: false,
-      classification_attempt_id: null,
-      publication_method: null,
-      publication_decision_at: new Date().toISOString(),
-      publication_decision_by: user.id,
-      publication_decision_reason: "Sector reassigned by an administrator; explicit safety review and enable action are required.",
-      classified_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", id)
-    .eq("classification_status", current.classification_status);
-  updateQuery = current.classification_attempt_id
-    ? updateQuery.eq("classification_attempt_id", current.classification_attempt_id)
-    : updateQuery.is("classification_attempt_id", null);
-  const { data, error } = await updateQuery.select("id").maybeSingle();
-
-  if (error || !data) {
-    showActionError(error
-      ? `Homepage image sector could not be assigned: ${error.message}`
-      : "Homepage image changed while the sector was being assigned. Refresh and retry.");
-  }
-
-  await supersedeAttempt(admin, current.classification_attempt_id, "administrator_assigned_sector");
-  await writeImageEvent(admin, {
-    image_id: id,
-    attempt_id: current.classification_attempt_id || undefined,
-    event_type: "sector_assigned_manually",
-    actor_id: user.id,
-    details: { sector },
-  });
-
-  revalidatePath("/");
-  revalidatePath("/admin/homepage");
-  redirect("/admin/homepage?sector=updated");
-}
-
 export async function setHomepageImageEnabled(formData: FormData) {
   const { user, admin } = await requireHomepageAdmin();
   const id = assertImageId(formString(formData, "id"));
@@ -444,128 +321,6 @@ export async function setHomepageImageEnabled(formData: FormData) {
   await writeImageEvent(admin, { image_id: id, event_type: "image_enabled_after_safety_checks", actor_id: user.id });
   revalidatePath("/"); revalidatePath("/admin/homepage");
   redirect("/admin/homepage?visibility=updated");
-}
-
-export async function rejectHomepageImage(formData: FormData) {
-  const { user, admin } = await requireHomepageAdmin();
-  const id = assertImageId(formString(formData, "id"));
-  const reason = formString(formData, "reason");
-  if (!reason || reason.length > 500) {
-    showActionError("Enter a rejection reason of no more than 500 characters.");
-  }
-  const { data: current, error: readError } = await admin.from("homepage_images")
-    .select("classification_attempt_id,classification_status")
-    .eq("id", id)
-    .maybeSingle();
-  if (readError || !current || current.classification_status === "deleted") {
-    showActionError("Homepage image could not be found.");
-  }
-  const now = new Date().toISOString();
-  let updateQuery = admin.from("homepage_images")
-    .update({
-      is_enabled: false,
-      classification_status: ["uploaded", "processing"].includes(current.classification_status) ? "failed" : current.classification_status,
-      classification_attempt_id: ["uploaded", "processing"].includes(current.classification_status) ? null : current.classification_attempt_id,
-      classification_error: "Rejected by an administrator; the image remains private.",
-      publication_method: null,
-      publication_decision_at: now,
-      publication_decision_by: user.id,
-      publication_decision_reason: `Rejected by administrator: ${reason}`,
-      updated_at: now,
-    })
-    .eq("id", id)
-    .eq("classification_status", current.classification_status);
-  updateQuery = current.classification_attempt_id
-    ? updateQuery.eq("classification_attempt_id", current.classification_attempt_id)
-    : updateQuery.is("classification_attempt_id", null);
-  const { data, error } = await updateQuery.select("id").maybeSingle();
-  if (error || !data) {
-    showActionError(error
-      ? `The homepage image could not be rejected: ${error.message}`
-      : "Homepage image changed before rejection. Refresh and retry.");
-  }
-  await supersedeAttempt(admin, current.classification_attempt_id, "administrator_rejected_image");
-  await writeImageEvent(admin, {
-    image_id: id,
-    attempt_id: current.classification_attempt_id || undefined,
-    event_type: "image_rejected_manually",
-    actor_id: user.id,
-    details: { reason },
-  });
-  revalidatePath("/");
-  revalidatePath("/admin/homepage");
-  redirect("/admin/homepage?rejected=1");
-}
-
-export async function retryHomepageImageClassification(formData: FormData) {
-  const { user, admin } = await requireHomepageAdmin();
-  const id = assertImageId(formString(formData, "id"));
-  const { data: image, error: readError } = await admin
-    .from("homepage_images")
-    .select("classification_status,classification_attempt_id")
-    .eq("id", id)
-    .maybeSingle();
-
-  if (readError || !image) {
-    showActionError("Homepage image could not be found.");
-  }
-  if (!["uploaded", "processing", "failed"].includes(image.classification_status)) {
-    showActionError("Only pending, processing, or failed images can be retried.");
-  }
-  const attemptId = crypto.randomUUID();
-
-  const { error: attemptError } = await admin.from("homepage_image_classification_attempts").insert({
-    attempt_id: attemptId, image_id: id, status: "queued", requested_by: user.id,
-  });
-  if (attemptError) showActionError("A retry attempt could not be recorded.");
-
-  let updateQuery = admin
-    .from("homepage_images")
-    .update({
-      classification_status: "uploaded",
-      sector: null,
-      classification_method: null,
-      classification_provider: null,
-      classification_model: null,
-      classification_attempt_id: attemptId,
-      classification_confidence: null,
-      classification_reasoning: null,
-      classification_uncertain: false,
-      classified_at: null,
-      is_enabled: false,
-      classification_error: null,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", id)
-    .in("classification_status", ["uploaded", "processing", "failed"]);
-  updateQuery = image.classification_attempt_id
-    ? updateQuery.eq("classification_attempt_id", image.classification_attempt_id)
-    : updateQuery.is("classification_attempt_id", null);
-  const { data: updated, error: updateError } = await updateQuery.select("id").maybeSingle();
-  if (updateError || !updated) {
-    await admin.from("homepage_image_classification_attempts")
-      .update({ status: "superseded", finished_at: new Date().toISOString(), error_code: "retry_race_lost" })
-      .eq("attempt_id", attemptId).eq("status", "queued");
-    showActionError(
-      updateError
-        ? `Image retry could not be prepared: ${updateError.message}`
-        : "Image retry could not be prepared because its status changed."
-    );
-  }
-
-  if (image.classification_attempt_id) {
-    await admin.from("homepage_image_classification_attempts")
-      .update({ status: "superseded", finished_at: new Date().toISOString(), error_code: "newer_attempt_started" })
-      .eq("attempt_id", image.classification_attempt_id).in("status", ["queued", "processing"]);
-  }
-  await writeImageEvent(admin, { image_id: id, attempt_id: attemptId, event_type: "classification_retry_queued", actor_id: user.id });
-  await inngest.send({ id: `homepage-image-${attemptId}`, name: "homepage/image.uploaded", data: { imageId: id, attemptId } }).catch(async () => {
-    await admin.from("homepage_image_classification_attempts").update({ error_code: "dispatch_pending_recovery" })
-      .eq("attempt_id", attemptId).eq("status", "queued");
-  });
-
-  revalidatePath("/admin/homepage");
-  redirect("/admin/homepage?retry=queued");
 }
 
 export async function deleteHomepageImage(formData: FormData) {
@@ -641,104 +396,3 @@ export async function deleteHomepageImage(formData: FormData) {
   redirect("/admin/homepage?deleted=1");
 }
 
-export async function updateHomepageAutomaticPublicationSettings(formData: FormData) {
-  const { user, admin } = await requireHomepageAdmin();
-  const readiness = await inspectHomepageImageReadiness(admin);
-  if (!readiness.schemaReady) {
-    showActionError("Homepage settings are unavailable until their database tables and columns are verified.");
-  }
-  const enabled = formString(formData, "automatic_publication_enabled") === "yes";
-  const thresholdPercent = Number(formString(formData, "confidence_threshold"));
-  if (!Number.isFinite(thresholdPercent) || thresholdPercent < 85 || thresholdPercent > 100) {
-    showActionError("The automatic publication confidence threshold must be between 85% and 100%.");
-  }
-  const thresholdValue = thresholdPercent / 100;
-  const { error } = await admin.from("homepage_image_settings").upsert({
-    id: true, automatic_publication_enabled: enabled, confidence_threshold: thresholdValue,
-    updated_at: new Date().toISOString(), updated_by: user.id,
-  }, { onConflict: "id" });
-  if (error) showActionError("Homepage automatic-publication settings could not be saved.");
-  await writeImageEvent(admin, { event_type: "automatic_publication_settings_changed", actor_id: user.id,
-    details: { enabled, confidenceThreshold: thresholdValue } });
-  revalidatePath("/admin/homepage");
-  redirect("/admin/homepage?settings=updated");
-}
-
-export async function setHomepageSectorActive(formData: FormData) {
-  const { user, admin } = await requireHomepageAdmin();
-  const sector = formString(formData, "sector");
-  const activeValue = formString(formData, "active");
-  if (!validSectors.has(sector) || !["true", "false"].includes(activeValue)) {
-    showActionError("A valid homepage sector setting is required.");
-  }
-  const active = activeValue === "true";
-  const { error } = await admin.from("homepage_image_sectors").upsert({
-    sector, is_active: active, updated_at: new Date().toISOString(), updated_by: user.id,
-  }, { onConflict: "sector" });
-  if (error) showActionError("Homepage sector status could not be saved.");
-  await writeImageEvent(admin, { event_type: "homepage_sector_status_changed", actor_id: user.id, details: { sector, active } });
-  revalidatePath("/"); revalidatePath("/admin/homepage");
-  redirect("/admin/homepage?sectorStatus=updated");
-}
-
-export async function moveHomepageImage(formData: FormData) {
-  const { admin } = await requireHomepageAdmin();
-  const id = assertImageId(formString(formData, "id"));
-  const direction = formString(formData, "direction");
-  if (direction !== "up" && direction !== "down") {
-    showActionError("A valid image ordering direction is required.");
-  }
-
-  const { data: image, error: imageError } = await admin
-    .from("homepage_images")
-    .select("id,sector,display_order,created_at")
-    .eq("id", id)
-    .eq("classification_status", "classified")
-    .eq("is_enabled", true)
-    .maybeSingle();
-  if (imageError || !image || !image.sector) {
-    showActionError("Enabled, classified homepage image could not be found.");
-  }
-
-  const { data: images, error: listError } = await admin
-    .from("homepage_images")
-    .select("id,display_order,created_at")
-    .eq("sector", image.sector)
-    .eq("classification_status", "classified")
-    .eq("is_enabled", true)
-    .order("display_order", { ascending: true })
-    .order("created_at", { ascending: false })
-    .order("id", { ascending: true });
-  if (listError || !images) {
-    showActionError("Homepage image order could not be loaded.");
-  }
-
-  const reordered = [...images];
-  const currentIndex = reordered.findIndex((entry) => entry.id === id);
-  const targetIndex = currentIndex + (direction === "up" ? -1 : 1);
-  if (currentIndex < 0 || targetIndex < 0 || targetIndex >= reordered.length) {
-    redirect("/admin/homepage");
-  }
-
-  [reordered[currentIndex], reordered[targetIndex]] = [
-    reordered[targetIndex],
-    reordered[currentIndex],
-  ];
-
-  for (const [index, entry] of reordered.entries()) {
-    const { error } = await admin
-      .from("homepage_images")
-      .update({
-        display_order: index,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", entry.id);
-    if (error) {
-      showActionError(`Homepage image order could not be saved: ${error.message}`);
-    }
-  }
-
-  revalidatePath("/");
-  revalidatePath("/admin/homepage");
-  redirect("/admin/homepage?order=updated");
-}
