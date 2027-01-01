@@ -4,8 +4,7 @@ import ResearchReviewsSpotlight from "@/components/public/research-reviews-spotl
 import HomepageSectorGrid from "@/components/public/homepage-sector-grid";
 import SiteHeader from "@/components/public/site-header";
 import SiteFooter from "@/components/public/site-footer";
-import HeroImageSlideshow from "@/components/public/hero-image-slideshow";
-import { getPublicHomepageHeroImages } from "@/lib/homepage-images/public";
+import HomepageHeroSlideshow from "@/components/public/homepage-hero-slideshow";
 
 const platformFeatures = [
   {
@@ -38,8 +37,7 @@ const platformFeatures = [
   },
 ];
 
-export default async function Home() {
-  const heroImages = await getPublicHomepageHeroImages();
+export default function Home() {
   return (
     <main>
       <SiteHeader />
@@ -78,7 +76,9 @@ export default async function Home() {
           </div>
         </div>
 
-        <HeroImageSlideshow images={heroImages} />
+        <Suspense fallback={<div className="hero-visual h-[365px] animate-pulse bg-[#294d3e]" aria-label="Loading homepage photographs" />}>
+          <HomepageHeroSlideshow />
+        </Suspense>
       </section>
 
       <section className="intro-strip" id="about">
