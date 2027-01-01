@@ -6,7 +6,6 @@ import type { DragEvent } from "react";
 import { uploadHomepageImages } from "@/app/admin/homepage/actions";
 import {
   initialHomepageUploadState,
-  type HomepageSector,
 } from "@/lib/homepage-images/types";
 
 const maxFileBytes = 10 * 1024 * 1024;
@@ -20,13 +19,13 @@ const acceptedMimeTypes = new Set([
 type Preview = { file: File; url: string };
 
 export default function HomepageImageUploadForm({
-  activeSectors,
   ready,
   unavailableReason,
+  replacementFor,
 }: {
-  activeSectors: HomepageSector[];
   ready: boolean;
   unavailableReason?: string;
+  replacementFor?: string;
 }) {
   const [state, formAction, pending] = useActionState(
     uploadHomepageImages,
@@ -107,12 +106,11 @@ export default function HomepageImageUploadForm({
             id="homepage-upload-heading"
             className="text-xl font-semibold text-gray-900"
           >
-            Upload photographs
+            {replacementFor ? "Replace photograph" : "Upload photographs"}
           </h2>
           <p className="mt-1 max-w-3xl text-sm leading-6 text-gray-600">
-            Select up to two rights-confirmed images. AI classification runs in
-            the background; a queued or processing image will not be available
-            to visitors until it passes the publication checks.
+            Select up to two photographs. AI classifies each image and publishes it
+            automatically when it passes the required checks.
           </p>
         </div>
         <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-900">
@@ -121,6 +119,8 @@ export default function HomepageImageUploadForm({
       </div>
 
       <form action={formAction} className="mt-5 space-y-4">
+        {replacementFor && <input type="hidden" name="replacement_for" value={replacementFor} />}
+        {replacementFor && <p className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-950">Replacement mode: the existing photograph remains public until the new upload passes all automatic checks.</p>}
         {!ready && (
           <p
             role="status"
@@ -128,11 +128,6 @@ export default function HomepageImageUploadForm({
           >
             Uploads are safely disabled until storage readiness is verified.
             {unavailableReason ? ` ${unavailableReason}` : ""}
-          </p>
-        )}
-        {ready && activeSectors.length === 0 && (
-          <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">
-            Uploads are unavailable because all homepage sectors are inactive. Activate at least one sector before uploading.
           </p>
         )}
         <label
@@ -156,7 +151,7 @@ export default function HomepageImageUploadForm({
             type="file"
             name="images"
             accept="image/jpeg,image/png,image/webp"
-            multiple
+            multiple={!replacementFor}
             required
             disabled={pending}
             onChange={(event) =>
@@ -167,8 +162,7 @@ export default function HomepageImageUploadForm({
             Drop photographs here or browse files
           </span>
           <span className="mt-1 text-xs text-gray-600">
-            Two files maximum; 20 MB combined. Images are validated and
-            re-encoded on the server before private storage.
+            {replacementFor ? "Choose one replacement file." : "Two files maximum; 20 MB combined."} Images are securely validated before automatic publication.
           </span>
         </label>
 
@@ -200,42 +194,10 @@ export default function HomepageImageUploadForm({
           </div>
         )}
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label>
-            <span className="mb-1 block text-sm font-medium text-gray-800">
-              Sector
-            </span>
-            <select
-              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800"
-              name="sector"
-              defaultValue=""
-              disabled={pending}
-            >
-              <option value="">Classify automatically with AI</option>
-              {activeSectors.map((sector) => (
-                <option key={sector} value={sector}>
-                  {sector[0].toUpperCase() + sector.slice(1)}
-                </option>
-              ))}
-            </select>
-            <span className="mt-1 block text-xs text-gray-500">
-              Manual sector assignments remain hidden until an administrator
-              separately enables them.
-            </span>
-          </label>
-          <label className="flex items-start gap-3 rounded-lg bg-amber-50 p-3 text-sm leading-5 text-amber-950 sm:mt-6">
-            <input
-              className="mt-1 size-4 shrink-0 accent-emerald-800"
-              type="checkbox"
-              name="rights_confirmed"
-              value="yes"
-              required
-              disabled={pending}
-            />
-            <span>
-              I confirm I have the rights or permission to use every selected
-              photograph publicly.
-            </span>
+        <div className="grid gap-4">
+          <label className="flex items-start gap-3 rounded-lg bg-amber-50 p-3 text-sm leading-5 text-amber-950">
+            <input className="mt-1 size-4 shrink-0 accent-emerald-800" type="checkbox" name="rights_confirmed" value="yes" required disabled={pending} />
+            <span>I confirm I have the rights or permission to use every selected photograph publicly.</span>
           </label>
         </div>
 
@@ -273,10 +235,10 @@ export default function HomepageImageUploadForm({
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="submit"
-            disabled={pending || !ready || previews.length === 0 || !activeSectors.length}
+            disabled={pending || !ready || previews.length === 0}
             className="rounded-lg bg-emerald-800 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800"
           >
-            {pending ? "Uploading photographs…" : "Upload photographs"}
+            {pending ? "Uploading photograph…" : replacementFor ? "Replace Image" : "Upload Image"}
           </button>
           {previews.length > 0 && (
             <button

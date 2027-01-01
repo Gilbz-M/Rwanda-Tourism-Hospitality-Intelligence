@@ -4,6 +4,7 @@ import ResearchReviewsSpotlight from "@/components/public/research-reviews-spotl
 import HomepageSectorGrid from "@/components/public/homepage-sector-grid";
 import SiteHeader from "@/components/public/site-header";
 import SiteFooter from "@/components/public/site-footer";
+import HomepageHeroSlideshow from "@/components/public/homepage-hero-slideshow";
 
 const platformFeatures = [
   {
@@ -75,27 +76,9 @@ export default function Home() {
           </div>
         </div>
 
-        <div className="hero-visual" aria-label="Rwanda landscape illustration">
-          <div className="visual-label">
-            <span>01 / OUR FOCUS</span>
-            <span>RWANDA &amp; BEYOND</span>
-          </div>
-          <div className="landscape">
-            <div className="sun" />
-            <div className="mountain mountain-back" />
-            <div className="mountain mountain-middle" />
-            <div className="mountain mountain-front" />
-            <div className="landscape-caption">
-              <span>INSIGHT INTO AN INDUSTRY</span>
-              <strong>Beyond the destination.</strong>
-            </div>
-          </div>
-          <div className="visual-footer">
-            <span>TOURISM</span>
-            <span>HOSPITALITY</span>
-            <span>AVIATION</span>
-          </div>
-        </div>
+        <Suspense fallback={<div className="hero-visual h-[365px] animate-pulse bg-[#294d3e]" aria-label="Loading homepage photographs" />}>
+          <HomepageHeroSlideshow />
+        </Suspense>
       </section>
 
       <section className="intro-strip" id="about">

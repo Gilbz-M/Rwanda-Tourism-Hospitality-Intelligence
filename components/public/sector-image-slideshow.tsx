@@ -14,34 +14,19 @@ export default function SectorImageSlideshow({
   fallbackSrc: string;
 }) {
   const [index, setIndex] = useState(0);
-  const [hovered, setHovered] = useState(false);
-  const [focused, setFocused] = useState(false);
-  const [manuallyPaused, setManuallyPaused] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState(false);
   const [failedImageId, setFailedImageId] = useState<string | null>(null);
   const hasMultiple = images.length > 1;
-  const paused = hovered || focused || manuallyPaused || reducedMotion;
   const activeIndex = images.length ? index % images.length : 0;
   const currentImage = images[activeIndex];
   const image = currentImage?.id === failedImageId ? undefined : currentImage;
 
   useEffect(() => {
-    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const updatePreference = () => setReducedMotion(preference.matches);
-    updatePreference();
-    preference.addEventListener("change", updatePreference);
-    return () => preference.removeEventListener("change", updatePreference);
-  }, []);
-
-  useEffect(() => {
-    if (!hasMultiple || paused) return;
-
+    if (!hasMultiple) return;
     const timer = window.setInterval(() => {
       setIndex((current) => (current + 1) % images.length);
-    }, 5000);
-
+    }, 20000);
     return () => window.clearInterval(timer);
-  }, [hasMultiple, images.length, paused]);
+  }, [hasMultiple, images.length]);
 
   function move(direction: -1 | 1) {
     if (!images.length) return;
@@ -52,14 +37,6 @@ export default function SectorImageSlideshow({
   return (
     <div
       className="group relative mt-4 overflow-hidden rounded-sm bg-[#e6e5dc]"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      onFocusCapture={() => setFocused(true)}
-      onBlurCapture={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-          setFocused(false);
-        }
-      }}
       role="region"
       aria-label={`${sector} homepage image slideshow`}
       aria-roledescription="carousel"
@@ -93,9 +70,6 @@ export default function SectorImageSlideshow({
           >
             <span aria-hidden="true">‹</span>
           </button>
-          <span className="min-w-10 text-center text-xs">
-            {activeIndex + 1} / {images.length}
-          </span>
           <button
             type="button"
             className="rounded-full px-2 py-1 text-sm hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
@@ -103,15 +77,6 @@ export default function SectorImageSlideshow({
             onClick={() => move(1)}
           >
             <span aria-hidden="true">›</span>
-          </button>
-          <button
-            type="button"
-            className="rounded-full px-2 py-1 text-xs hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
-            aria-label={manuallyPaused ? `Resume ${sector} slideshow` : `Pause ${sector} slideshow`}
-            aria-pressed={manuallyPaused}
-            onClick={() => setManuallyPaused((value) => !value)}
-          >
-            {manuallyPaused ? "Play" : "Pause"}
           </button>
         </div>
       )}
@@ -132,12 +97,6 @@ export default function SectorImageSlideshow({
             />
           ))}
         </div>
-      )}
-
-      {hasMultiple && reducedMotion && (
-        <span className="sr-only">
-          Automatic slide changes are disabled by your reduced-motion setting.
-        </span>
       )}
     </div>
   );

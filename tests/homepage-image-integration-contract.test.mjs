@@ -14,14 +14,24 @@ test("database commit is attempt-scoped and rechecks automatic publication gates
   assert.match(migration, /grant execute on function public\.complete_homepage_image_attempt[\s\S]*to service_role/);
 });
 
-test("retry writes compare the previously active attempt before replacing it", async () => {
+test("homepage uploads always enter AI classification and cannot bypass safety through manual assignment", async () => {
   const actions = await read("app/admin/homepage/actions.ts");
-  assert.match(actions, /classification_attempt_id", image\.classification_attempt_id\)/);
-  assert.match(actions, /is\("classification_attempt_id", null\)/);
-  assert.match(actions, /newer_attempt_started/);
-  const worker = await read("lib/inngest/homepage-images.ts");
-  assert.match(worker, /eq\("classification_attempt_id", attemptId\)/);
-  assert.match(worker, /eq\("attempt_id", attemptId\)\.eq\("status", "processing"\)/);
+  const upload = actions.slice(actions.indexOf("export async function uploadHomepageImages"), actions.indexOf("export async function setHomepageImageEnabled"));
+  assert.match(upload, /classification_status: "uploaded"/);
+  assert.match(upload, /classification_attempts"\)\.insert/);
+  assert.match(upload, /homepage\/image\.uploaded/);
+  assert.doesNotMatch(actions, /assignHomepageImageSector|manual_safety_confirmed|manual_suitability_confirmed/);
+  const form = await read("components/admin/homepage/image-upload-form.tsx");
+  assert.doesNotMatch(form, /name="sector"/);
+});
+
+test("replacement stays staged until the new image is automatically published", async () => {
+  const migration = await read("supabase/migrations/20270101190000_homepage_image_staged_replacement.sql");
+  const actions = await read("app/admin/homepage/actions.ts");
+  assert.match(migration, /add column if not exists replacement_for/);
+  assert.match(actions, /\.\.\.\(replacementFor \? \{ replacement_for: replacementFor \} : \{\}\)/);
+  assert.match(migration, /create trigger homepage_image_deactivate_replaced/);
+  assert.match(migration, /Replaced by a new photograph that passed all automatic publication checks/);
 });
 
 test("queue delivery is recoverable and duplicate events use stable attempt IDs", async () => {
@@ -58,8 +68,8 @@ test("upload server action requires rights confirmation and verified storage rea
   assert.match(actions, /rights_confirmed"\) !== "yes"/);
   assert.match(actions, /inspectHomepageImageReadiness\(admin\)/);
   assert.match(actions, /if \(!readiness\.ready\)/);
-  assert.match(actions, /administrator_rejected_image/);
-  assert.match(actions, /classification_attempt_id", current\.classification_attempt_id\)/);
+  assert.match(actions, /const attemptId = crypto\.randomUUID\(\)/);
+  assert.match(actions, /\.\.\.\(replacementFor \? \{ replacement_for: replacementFor \} : \{\}\)/);
 });
 
 test("homepage-only automatic publication is enabled by explicit policy with an 85 percent default", async () => {

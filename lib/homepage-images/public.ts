@@ -33,9 +33,10 @@ export async function getPublicHomepageImages(): Promise<
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("homepage_images")
-    .select("id,sector,alt_text,caption")
+    .select("id,sector,alt_text,caption,display_order")
     .eq("classification_status", "classified")
     .eq("is_enabled", true)
+    .neq("display_order", -2)
     .order("display_order", { ascending: true })
     .order("created_at", { ascending: false });
 
@@ -57,4 +58,29 @@ export async function getPublicHomepageImages(): Promise<
   }
 
   return grouped;
+}
+
+
+export async function getPublicHomepageHeroImages(): Promise<PublicHomepageImage[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("homepage_images")
+    .select("id,sector,alt_text,caption,display_order")
+    .eq("classification_status", "classified")
+    .eq("is_enabled", true)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("[HOMEPAGE IMAGES] Hero images could not be loaded.", { code: error.code });
+    return [];
+  }
+
+  return (data ?? [])
+    .filter((row) => isHomepageSector(row.sector))
+    .map((row) => ({
+      id: row.id,
+      sector: row.sector as HomepageSector,
+      alt_text: row.alt_text || "Rwanda tourism and hospitality",
+      caption: row.caption,
+    }));
 }
