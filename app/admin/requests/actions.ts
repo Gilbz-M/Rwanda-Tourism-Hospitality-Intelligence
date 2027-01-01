@@ -73,9 +73,17 @@ export async function updateResearchRequestStatus(formData: FormData) {
       "SCOPE & OBJECTIVES:",
       reqRow.brief,
       "",
-      "SAFEGUARDS:",
-      "- Use primary official sources and exact evidence excerpts only.",
-      "- Output remains a DRAFT requiring human editorial approval.",
+      "RESEARCH QUALITY STANDARD:",
+      "- Prioritise original Rwanda government, RDB, NISR, BNR, regulator, airport, airline, hotel, and other primary institutional sources relevant to the topic.",
+      "- Cite every important statistic with its source URL, publisher, publication date, reporting period, and page/table when available.",
+      "- Cross-check important figures against an independent primary source where possible; clearly say when only one source is available.",
+      "- Separate verified facts, estimates, interpretation, and recommendations. Never present an estimate as an official fact.",
+      "- Never invent statistics, quotations, citations, URLs, or missing evidence.",
+      "- Flag contradictions, outdated figures, missing data, and limitations instead of hiding them.",
+      "- Include an executive summary, key findings, evidence and source notes, methodology, limitations, and practical recommendations.",
+      "- Use clear, concise English suitable for Rwanda tourism and hospitality decision-makers.",
+      "PUBLICATION SAFEGUARD:",
+      "- Output remains a DRAFT requiring human editorial review and explicit human publication approval.",
     ]
       .filter(Boolean)
       .join("\n");
