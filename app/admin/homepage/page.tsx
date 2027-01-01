@@ -57,7 +57,9 @@ export default async function HomepageImageManagementPage({
   const { data, error } = await supabase
     .from("homepage_images")
     .select("id,original_filename,title,sector,alt_text,classification_status,is_enabled")
-    .eq("classification_status", "classified")\n    .eq("is_enabled", true)\n    .order("created_at", { ascending: false });
+    .eq("classification_status", "classified")
+    .eq("is_enabled", true)
+    .order("created_at", { ascending: false });
   const images = (data ?? []) as HomepageImageRow[];
   const notice = noticeFor(params);
   const actionError = typeof params.error === "string" ? params.error : null;
