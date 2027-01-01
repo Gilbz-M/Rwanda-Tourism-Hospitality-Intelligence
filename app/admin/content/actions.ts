@@ -77,6 +77,26 @@ export async function createPublicationFromResearchRun(formData: FormData) {
   if (!result.created) {
     redirect(`/admin/content/${result.id}?error=A+draft+from+this+run+already+exists.+The+existing+publication+was+opened`);
   }
+
+  // Move the generated draft directly into the human review queue.
+  // This is a submission for review, never an approval or publication.
+  let reviewSubmission;
+  try {
+    reviewSubmission = await submitDraftToEditorialReview(supabase, result.id);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "The draft could not enter editorial review.";
+    redirect(`/admin/content/${result.id}?error=${encodeURIComponent(message)}`);
+  }
+
+  if (!reviewSubmission.alreadySubmitted && !(await recordEditorialAudit({
+    userId: user.id,
+    action: "publication.submitted_for_review",
+    publicationId: result.id,
+    details: { from_status: "draft", to_status: "in_review", source: "completed_research_run" },
+  }))) {
+    redirect(`/admin/content/${result.id}?error=${encodeURIComponent("The draft entered review, but its audit record could not be confirmed. Contact a Super Admin.")}`);
+  }
+
   if (result.created && !(await recordEditorialAudit({
     userId: user.id,
     action: "publication.draft_created_from_research_run",
@@ -93,8 +113,9 @@ export async function createPublicationFromResearchRun(formData: FormData) {
   }
 
   revalidatePath("/admin/content");
+  revalidatePath("/admin/editorial");
   revalidatePath("/admin/agents");
-  redirect(`/admin/content/${result.id}`);
+  redirect("/admin/editorial?success=Research%20draft%20submitted%20for%20human%20review");
 }
 
 export async function createPublication(
