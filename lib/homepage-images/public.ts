@@ -65,7 +65,7 @@ export async function getPublicHomepageHeroImages(): Promise<PublicHomepageImage
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("homepage_images")
-    .select("id,sector,alt_text,caption,description")
+    .select("id,sector,alt_text,caption,display_order")
     .eq("classification_status", "classified")
     .eq("is_enabled", true)
     .neq("display_order", -1)
