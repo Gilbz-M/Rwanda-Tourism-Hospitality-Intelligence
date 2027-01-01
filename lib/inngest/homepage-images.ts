@@ -146,7 +146,7 @@ export const classifyHomepageImage = inngest.createFunction(
       if (claimError) throw new Error("Homepage classification attempt could not be claimed.");
       if (!claimed) return null;
       const { data, error } = await admin.from("homepage_images")
-        .select("id,storage_path,mime_type,classification_status,classification_attempt_id,usage_rights_confirmed")
+        .select("id,storage_path,mime_type,classification_status,classification_attempt_id,usage_rights_confirmed,replacement_for")
         .eq("id", imageId).eq("classification_attempt_id", attemptId).maybeSingle();
       if (error) throw new Error("Homepage image could not be loaded.");
       if (!data || data.classification_status === "deleted") {
@@ -226,6 +226,31 @@ export const classifyHomepageImage = inngest.createFunction(
     });
     if (commitError) throw new Error("Homepage image result and publication decision could not be committed.");
     if (committed === "superseded") return { classified: false, reason: "attempt_superseded_before_commit" };
+    if (committed === "committed_public" && image.replacement_for && validUuid(image.replacement_for)) {
+      const now = new Date().toISOString();
+      const { data: replaced, error: replaceError } = await admin.from("homepage_images")
+        .update({
+          is_enabled: false,
+          publication_method: null,
+          publication_decision_at: now,
+          publication_decision_by: null,
+          publication_decision_reason: "Replaced by a new photograph that passed all automatic publication checks.",
+          updated_at: now,
+        })
+        .eq("id", image.replacement_for)
+        .neq("classification_status", "deleted")
+        .select("id")
+        .maybeSingle();
+      if (replaceError) throw new Error("New image was published, but the previous image could not be deactivated. Automatic replacement will retry.");
+      if (replaced) {
+        await admin.from("homepage_image_events").insert({
+          image_id: image.replacement_for,
+          attempt_id: attemptId,
+          event_type: "image_replaced",
+          details: { replacement_image_id: image.id },
+        });
+      }
+    }
     return { imageId: image.id, attemptId, classified: true, automaticallyPublished: committed === "committed_public",
       sector: analyzed.classification.sector, confidence: analyzed.classification.confidence,
       reason: committed === "committed_public" ? decision.reason : "Publication controls changed at commit; the photograph remains private." };
