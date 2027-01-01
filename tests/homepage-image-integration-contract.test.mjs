@@ -32,8 +32,8 @@ test("replacement stays staged until the new image is automatically published", 
   const worker = await read("lib/inngest/homepage-images.ts");
   assert.match(migration, /add column if not exists replacement_for/);
   assert.match(actions, /replacement_for: replacementFor \|\| null/);
-  assert.match(worker, /committed === "committed_public" && image\.replacement_for/);
-  assert.match(worker, /Replaced by a new photograph that passed all automatic publication checks/);
+  assert.match(migration, /create trigger homepage_image_deactivate_replaced/);
+  assert.match(migration, /Replaced by a new photograph that passed all automatic publication checks/);
 });
 
 test("queue delivery is recoverable and duplicate events use stable attempt IDs", async () => {
