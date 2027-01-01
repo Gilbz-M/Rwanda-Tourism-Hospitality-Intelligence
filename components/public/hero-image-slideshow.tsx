@@ -58,11 +58,6 @@ export default function HeroImageSlideshow({ images }: { images: PublicHomepageI
               {current?.caption || "Beyond the destination."}
             </strong>
           </div>
-          {order.length > 1 && (
-            <span className="shrink-0 rounded-full bg-black/45 px-3 py-2 text-xs">
-              {active + 1} / {order.length}
-            </span>
-          )}
         </div>
       </div>
       <div className="visual-footer">
