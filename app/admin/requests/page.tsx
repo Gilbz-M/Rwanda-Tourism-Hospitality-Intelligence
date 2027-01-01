@@ -39,11 +39,13 @@ export default async function AdminRequestsPage({
   const { data, error } = await query;
   const requests = (data ?? []) as ResearchRequestRow[];
 
-  const notice = params.accepted
-    ? "Request accepted and its draft task is available in AI Agent Centre."
-    : params.updated
-      ? "Request status updated."
-      : "";
+  const notice = typeof params.notice === "string"
+    ? params.notice
+    : params.accepted
+      ? "Request accepted."
+      : params.updated
+        ? "Request status updated."
+        : "";
 
   return (
     <div className="space-y-6 pb-12">
