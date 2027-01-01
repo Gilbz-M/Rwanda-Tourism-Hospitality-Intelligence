@@ -29,7 +29,7 @@ test("replacement stays staged until the new image is automatically published", 
   const migration = await read("supabase/migrations/20270101190000_homepage_image_staged_replacement.sql");
   const actions = await read("app/admin/homepage/actions.ts");
   assert.match(migration, /add column if not exists replacement_for/);
-  assert.match(actions, /replacement_for: replacementFor \|\| null/);
+  assert.match(actions, /\.\.\.\(replacementFor \? \{ replacement_for: replacementFor \} : \{\}\)/);
   assert.match(migration, /create trigger homepage_image_deactivate_replaced/);
   assert.match(migration, /Replaced by a new photograph that passed all automatic publication checks/);
 });
@@ -69,7 +69,7 @@ test("upload server action requires rights confirmation and verified storage rea
   assert.match(actions, /inspectHomepageImageReadiness\(admin\)/);
   assert.match(actions, /if \(!readiness\.ready\)/);
   assert.match(actions, /const attemptId = crypto\.randomUUID\(\)/);
-  assert.match(actions, /replacement_for: replacementFor/);
+  assert.match(actions, /\.\.\.\(replacementFor \? \{ replacement_for: replacementFor \} : \{\}\)/);
 });
 
 test("homepage-only automatic publication is enabled by explicit policy with an 85 percent default", async () => {
