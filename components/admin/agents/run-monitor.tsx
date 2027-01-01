@@ -718,22 +718,13 @@ export default function RunMonitor() {
                             {run.final_output}
                           </pre>
                           {run.status === "completed" && run.output_status === "draft" && (
-                            <form action={createPublicationFromResearchRun} className="mt-4 flex flex-wrap items-end gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4">
+                            <form action={createPublicationFromResearchRun} className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4">
                               <input type="hidden" name="run_id" value={run.id} />
-                              <label className="grid gap-1 text-xs font-semibold text-emerald-950">
-                                Publication field
-                                <select name="category" required defaultValue="" className="min-w-48 rounded border border-emerald-300 bg-white px-3 py-2 text-sm">
-                                  <option value="" disabled>Select field</option>
-                                  <option value="tourism">Tourism</option>
-                                  <option value="hospitality">Hospitality</option>
-                                  <option value="aviation">Aviation</option>
-                                </select>
-                              </label>
                               <button type="submit" className="rounded-lg bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-900">
-                                Send to Editorial Review
+                                Create publication draft
                               </button>
                               <p className="basis-full text-xs leading-relaxed text-emerald-950">
-                                The original run remains unchanged. Claim statuses and evidence excerpts are carried into Editorial Review. Editorial approval and publication remain separate human actions.
+                                The system identifies the publication field from the original request or research team. This creates an editable draft only; a human must still review, approve and publish it. Claim statuses and evidence excerpts are carried into Editorial Review. Editorial approval and publication remain separate human actions.
                               </p>
                             </form>
                           )}
