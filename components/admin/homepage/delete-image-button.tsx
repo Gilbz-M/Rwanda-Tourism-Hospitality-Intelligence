@@ -12,13 +12,13 @@ export default function DeleteHomepageImageButton({
       onClick={(event) => {
         const message = retryCleanup
           ? "Retry deleting this already-hidden image file?"
-          : "Delete this homepage image and its stored file?";
+          : "Remove this homepage image and its stored file?";
         if (!window.confirm(message)) {
           event.preventDefault();
         }
       }}
     >
-      {retryCleanup ? "Retry file deletion" : "Delete image"}
+      {retryCleanup ? "Retry file deletion" : "Remove Image"}
     </button>
   );
 }
