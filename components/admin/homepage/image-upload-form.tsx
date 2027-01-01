@@ -152,7 +152,7 @@ export default function HomepageImageUploadForm({
             type="file"
             name="images"
             accept="image/jpeg,image/png,image/webp"
-            multiple
+            multiple={!replacementFor}
             required
             disabled={pending}
             onChange={(event) =>
@@ -163,8 +163,7 @@ export default function HomepageImageUploadForm({
             Drop photographs here or browse files
           </span>
           <span className="mt-1 text-xs text-gray-600">
-            Two files maximum; 20 MB combined. Images are validated and
-            re-encoded on the server before private storage.
+            {replacementFor ? "Choose one replacement file." : "Two files maximum; 20 MB combined."} Images are validated and re-encoded on the server before private storage.
           </span>
         </label>
 
