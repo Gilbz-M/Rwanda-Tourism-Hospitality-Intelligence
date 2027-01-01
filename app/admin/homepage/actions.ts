@@ -239,8 +239,8 @@ export async function uploadHomepageImages(
         fileName: safeFilename(file.name),
         status: "uploaded",
         message: replacementFor
-          ? "Replacement uploaded privately. The current homepage image stays live until this new image passes every AI publication check."
-          : "Uploaded to private Storage. AI classification is queued and will be recovered automatically if initial delivery fails.",
+          ? "Replacement received. It will be classified and published automatically when it passes the required checks."
+          : "Uploaded. AI classification is running and publication will happen automatically when all checks pass.",
       });
     } catch (error) {
       console.error("[HOMEPAGE IMAGES] One batch item could not be completed.", {
