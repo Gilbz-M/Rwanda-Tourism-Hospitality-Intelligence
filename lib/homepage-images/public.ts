@@ -33,10 +33,10 @@ export async function getPublicHomepageImages(): Promise<
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("homepage_images")
-    .select("id,sector,alt_text,caption,description")
+    .select("id,sector,alt_text,caption,display_order")
     .eq("classification_status", "classified")
     .eq("is_enabled", true)
-    .or("description.is.null,description.neq.homepage-placement:hero")
+    .neq("display_order", -2)
     .order("display_order", { ascending: true })
     .order("created_at", { ascending: false });
 
@@ -68,7 +68,7 @@ export async function getPublicHomepageHeroImages(): Promise<PublicHomepageImage
     .select("id,sector,alt_text,caption,description")
     .eq("classification_status", "classified")
     .eq("is_enabled", true)
-    .or("description.is.null,description.neq.homepage-placement:categories")
+    .neq("display_order", -1)
     .order("created_at", { ascending: false });
 
   if (error) {
