@@ -6,7 +6,6 @@ import type { DragEvent } from "react";
 import { uploadHomepageImages } from "@/app/admin/homepage/actions";
 import {
   initialHomepageUploadState,
-  type HomepageSector,
 } from "@/lib/homepage-images/types";
 
 const maxFileBytes = 10 * 1024 * 1024;
@@ -20,11 +19,9 @@ const acceptedMimeTypes = new Set([
 type Preview = { file: File; url: string };
 
 export default function HomepageImageUploadForm({
-  activeSectors,
   ready,
   unavailableReason,
 }: {
-  activeSectors: HomepageSector[];
   ready: boolean;
   unavailableReason?: string;
 }) {
@@ -130,11 +127,6 @@ export default function HomepageImageUploadForm({
             {unavailableReason ? ` ${unavailableReason}` : ""}
           </p>
         )}
-        {ready && activeSectors.length === 0 && (
-          <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">
-            Uploads are unavailable because all homepage sectors are inactive. Activate at least one sector before uploading.
-          </p>
-        )}
         <label
           htmlFor="homepage-image-files"
           onDragOver={(event) => {
@@ -200,42 +192,10 @@ export default function HomepageImageUploadForm({
           </div>
         )}
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label>
-            <span className="mb-1 block text-sm font-medium text-gray-800">
-              Sector
-            </span>
-            <select
-              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-800"
-              name="sector"
-              defaultValue=""
-              disabled={pending}
-            >
-              <option value="">Classify automatically with AI</option>
-              {activeSectors.map((sector) => (
-                <option key={sector} value={sector}>
-                  {sector[0].toUpperCase() + sector.slice(1)}
-                </option>
-              ))}
-            </select>
-            <span className="mt-1 block text-xs text-gray-500">
-              Manual sector assignments remain hidden until an administrator
-              separately enables them.
-            </span>
-          </label>
-          <label className="flex items-start gap-3 rounded-lg bg-amber-50 p-3 text-sm leading-5 text-amber-950 sm:mt-6">
-            <input
-              className="mt-1 size-4 shrink-0 accent-emerald-800"
-              type="checkbox"
-              name="rights_confirmed"
-              value="yes"
-              required
-              disabled={pending}
-            />
-            <span>
-              I confirm I have the rights or permission to use every selected
-              photograph publicly.
-            </span>
+        <div className="grid gap-4">
+          <label className="flex items-start gap-3 rounded-lg bg-amber-50 p-3 text-sm leading-5 text-amber-950">
+            <input className="mt-1 size-4 shrink-0 accent-emerald-800" type="checkbox" name="rights_confirmed" value="yes" required disabled={pending} />
+            <span>I confirm I have the rights or permission to use every selected photograph publicly.</span>
           </label>
         </div>
 
@@ -273,7 +233,7 @@ export default function HomepageImageUploadForm({
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="submit"
-            disabled={pending || !ready || previews.length === 0 || !activeSectors.length}
+            disabled={pending || !ready || previews.length === 0}
             className="rounded-lg bg-emerald-800 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800"
           >
             {pending ? "Uploading photographs…" : "Upload photographs"}
