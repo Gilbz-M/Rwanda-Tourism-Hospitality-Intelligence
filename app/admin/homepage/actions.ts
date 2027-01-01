@@ -109,6 +109,9 @@ export async function uploadHomepageImages(
     };
   }
   const files = formData.getAll("images").filter((entry): entry is File => entry instanceof File && entry.size > 0);
+  if (replacementFor && files.length !== 1) {
+    return { submitted: true, message: "Choose exactly one photograph when replacing an existing image.", items: [] };
+  }
 
   let validatedFiles: Array<{ file: File; mimeType: "image/jpeg" | "image/png" | "image/webp" }>;
   try {
