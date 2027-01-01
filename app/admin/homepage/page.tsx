@@ -58,7 +58,7 @@ export default async function HomepageImageManagementPage({
       <header>
         <h1 className="text-2xl font-semibold text-gray-900">Homepage images</h1>
         <p className="mt-1 text-sm text-gray-600">
-          Classify each photograph manually and choose where it appears on the homepage.
+          Classify each photograph manually. Published photographs appear in the homepage slideshow and their selected category section.
         </p>
       </header>
 
@@ -105,13 +105,6 @@ export default async function HomepageImageManagementPage({
                         <option value="tourism">Tourism</option>
                         <option value="hospitality">Hospitality</option>
                         <option value="aviation">Aviation</option>
-                      </select>
-                    </label>
-                    <label className="grid gap-1 text-xs font-semibold text-gray-600">
-                      Publish to
-                      <select name="destination" defaultValue={image.display_order === -1 ? "hero" : "categories"} className="min-w-44 rounded-lg border border-gray-300 px-3 py-2 text-sm font-normal text-gray-900">
-                        <option value="hero">Homepage slideshow</option>
-                        <option value="categories">Category section below</option>
                       </select>
                     </label>
                     <button type="submit" className="rounded-lg bg-emerald-800 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-900">
