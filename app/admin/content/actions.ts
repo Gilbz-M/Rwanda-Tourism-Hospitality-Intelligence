@@ -55,10 +55,8 @@ function validUuid(value: string): boolean {
 export async function createPublicationFromResearchRun(formData: FormData) {
   const { supabase, user } = await requireAdmin();
   const runId = String(formData.get("run_id") ?? "").trim();
-  const category = String(formData.get("category") ?? "");
-
-  if (!validUuid(runId) || !["tourism", "hospitality", "aviation"].includes(category)) {
-    redirect("/admin/agents?error=Select+a+valid+completed+run+and+publication+field");
+  if (!validUuid(runId)) {
+    redirect("/admin/agents?error=Select+a+valid+completed+research+run");
   }
 
   let result;
@@ -68,7 +66,6 @@ export async function createPublicationFromResearchRun(formData: FormData) {
       publicationClient: supabase,
       runId,
       authorId: user.id,
-      requestedCategory: category as "tourism" | "hospitality" | "aviation",
     });
   } catch (error) {
     const message = error instanceof Error
