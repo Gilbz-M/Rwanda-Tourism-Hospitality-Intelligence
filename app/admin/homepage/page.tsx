@@ -186,6 +186,7 @@ export default async function HomepageImageManagementPage({
       )}
 
       <HomepageImageUploadForm
+        replacementFor={firstParam(params.replace)}
         ready={readiness.ready}
         unavailableReason={readiness.checks.filter((check) => check.status !== "ready").map((check) => check.label).join(", ")}
       />
@@ -348,7 +349,7 @@ export default async function HomepageImageManagementPage({
                         <input type="hidden" name="id" value={image.id} />
                         <DeleteHomepageImageButton retryCleanup={image.classification_status === "deleted"} />
                       </form>
-                      {image.classification_status !== "deleted" && <a href="#upload-photographs" className={secondaryClass}>Upload replacement</a>}
+                      {image.classification_status !== "deleted" && <a href={`/admin/homepage?replace=${image.id}#upload-photographs`} className={secondaryClass}>Replace Image</a>}
                     </div>
                   </article>
                 ))}
