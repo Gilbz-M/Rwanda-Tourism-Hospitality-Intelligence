@@ -7,27 +7,19 @@ import { signOut } from "@/app/admin/actions";
 
 const navGroups = [
   {
-    heading: "COMMAND & OVERVIEW",
+    heading: "WORKSPACE",
     items: [
       { label: "Overview", href: "/admin", icon: "◫" },
-      { label: "Zeus Coordinator", href: "/admin/zeus", icon: "⚡" },
-    ],
-  },
-  {
-    heading: "RESEARCH & PUBLISHING",
-    items: [
-      { label: "Research Library", href: "/admin/library", icon: "▥" },
-      { label: "Homepage Images", href: "/admin/homepage", icon: "▧" },
+      { label: "Research Requests", href: "/admin/requests", icon: "✉" },
+      { label: "Research Activity", href: "/admin/agents/orchestration", icon: "↗" },
       { label: "Content Management", href: "/admin/content", icon: "▤" },
       { label: "Editorial Review", href: "/admin/editorial", icon: "✓" },
-      { label: "Research Requests", href: "/admin/requests", icon: "✉" },
+      { label: "Homepage Images", href: "/admin/homepage", icon: "▧" },
     ],
   },
   {
-    heading: "AI & SYSTEM",
+    heading: "ADMINISTRATION",
     items: [
-      { label: "AI Agent Centre", href: "/admin/agents", icon: "✧" },
-      { label: "User Management", href: "/admin/users", icon: "♙" },
       { label: "System Settings", href: "/admin/settings", icon: "⚙" },
     ],
   },
