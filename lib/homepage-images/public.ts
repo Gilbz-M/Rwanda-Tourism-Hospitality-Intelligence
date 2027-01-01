@@ -36,7 +36,6 @@ export async function getPublicHomepageImages(): Promise<
     .select("id,sector,alt_text,caption,display_order")
     .eq("classification_status", "classified")
     .eq("is_enabled", true)
-    .neq("display_order", -2)
     .order("display_order", { ascending: true })
     .order("created_at", { ascending: false });
 
