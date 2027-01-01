@@ -81,8 +81,9 @@ export async function updateResearchRequestStatus(formData: FormData) {
       .join("\n");
     const admin = createAdminClient();
 
+    let handoff: { taskId: string; created: boolean };
     try {
-      await ensureResearchRequestTaskHandoff({
+      handoff = await ensureResearchRequestTaskHandoff({
         findTask: async () => {
           const { data, error } = await admin
             .from("ai_agent_tasks")
@@ -134,9 +135,57 @@ export async function updateResearchRequestStatus(formData: FormData) {
       redirect(`/admin/requests?error=${encodeURIComponent(message)}`);
     }
 
+    // Start the standard research workflow immediately after accepting the request.
+    // Specialist selection and sequential execution stay in the background.
+    const { data: enabledAgents, error: agentsError } = await admin
+      .from("ai_agents")
+      .select("id")
+      .eq("is_enabled", true)
+      .order("name")
+      .limit(8);
+
+    let queued = false;
+    let queueNotice = "";
+    if (agentsError) {
+      queueNotice = "The request was accepted, but the research team could not be checked. Open AI Agent Centre to start it.";
+    } else if (!enabledAgents?.length) {
+      queueNotice = "The request was accepted, but no AI specialists are enabled yet. Enable the research team in AI Agent Centre.";
+    } else {
+      const { data: existingRuns, error: runsError } = await admin
+        .from("ai_agent_runs")
+        .select("id,status")
+        .eq("task_id", handoff.taskId)
+        .order("created_at", { ascending: false })
+        .limit(1);
+
+      if (runsError) {
+        queueNotice = "The request was accepted, but its research run could not be checked. Open AI Agent Centre to continue.";
+      } else if (existingRuns?.length) {
+        queued = ["queued", "running", "completed"].includes(existingRuns[0].status);
+        queueNotice = queued
+          ? "Research is already queued or completed for this request."
+          : "The request already has a previous run. Review or retry it in AI Agent Centre.";
+      } else {
+        const { error: queueError } = await admin.rpc("create_ai_orchestration_run", {
+          p_task_id: handoff.taskId,
+          p_mode: "sequential",
+          p_agent_ids: enabledAgents.map((agent) => agent.id),
+          p_requested_by: user.id,
+          p_original_run_id: null,
+        });
+        if (queueError) {
+          queueNotice = "The request was accepted, but research could not be queued. Open AI Agent Centre to start it.";
+        } else {
+          queued = true;
+          queueNotice = "Research has been queued. Specialists are working in the background.";
+        }
+      }
+    }
+
     revalidatePath("/admin/requests");
     revalidatePath("/admin/agents");
-    redirect("/admin/requests?accepted=1");
+    revalidatePath("/admin/agents/orchestration");
+    redirect(`/admin/requests?accepted=1&queued=${queued ? "1" : "0"}&notice=${encodeURIComponent(queueNotice)}`);
   }
 
   const { error } = await supabase
