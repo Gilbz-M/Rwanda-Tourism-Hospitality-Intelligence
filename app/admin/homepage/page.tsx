@@ -44,9 +44,6 @@ type HomepageImageRow = {
   created_at: string;
 };
 
-const fieldClass =
-  "w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900";
-const labelClass = "mb-1 block text-sm font-medium text-gray-700";
 const buttonClass =
   "rounded-lg bg-emerald-800 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-900";
 const secondaryClass =
@@ -56,15 +53,8 @@ function noticeFor(params: Record<string, string | string[] | undefined>) {
   if (typeof params.uploaded === "string") {
     return `${params.uploaded} image${params.uploaded === "1" ? "" : "s"} uploaded.${typeof params.failed === "string" ? ` ${params.failed} batch item(s) failed.` : " Classification is queued and will be recovered automatically if initial delivery fails."}`;
   }
-  if (params.updated === "1") return "Image details were updated.";
-  if (params.sector === "updated") return "The image was assigned to the selected sector.";
-  if (params.visibility === "updated") return "Homepage visibility was updated.";
-  if (params.retry === "queued") return "Classification retry has been queued.";
+  if (params.visibility === "updated") return "Homepage image visibility was updated.";
   if (params.deleted === "1") return "The image and its stored file were deleted.";
-  if (params.order === "updated") return "Homepage image order was updated.";
-  if (params.settings === "updated") return "Automatic homepage publication settings were updated.";
-  if (params.sectorStatus === "updated") return "Tourism sector availability was updated.";
-  if (params.rejected === "1") return "The image was rejected and remains private.";
   return null;
 }
 
@@ -312,13 +302,13 @@ export default async function HomepageImageManagementPage({
                         {image.usage_rights_confirmed_at && (
                           <p className="mt-1 text-xs text-gray-500">
                             Rights confirmed {new Date(image.usage_rights_confirmed_at).toLocaleString()}
-                            {image.usage_rights_confirmed_by ? ` by ${actorNames.get(image.usage_rights_confirmed_by) || "an administrator"}` : ""}
+                            
                           </p>
                         )}
                         {image.publication_decision_at && (
                           <p className="mt-1 text-xs text-gray-500">
                             Decision {new Date(image.publication_decision_at).toLocaleString()}
-                            {image.publication_decision_by ? ` by ${actorNames.get(image.publication_decision_by) || "an administrator"}` : ""}
+                            
                           </p>
                         )}
                         {image.publication_decision_reason && (
