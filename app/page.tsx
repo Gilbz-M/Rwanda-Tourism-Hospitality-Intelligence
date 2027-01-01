@@ -38,7 +38,8 @@ const platformFeatures = [
   },
 ];
 
-export default async function Home() {\n  const heroImages = await getPublicHomepageHeroImages();
+export default async function Home() {
+  const heroImages = await getPublicHomepageHeroImages();
   return (
     <main>
       <SiteHeader />
@@ -77,7 +78,8 @@ export default async function Home() {\n  const heroImages = await getPublicHome
           </div>
         </div>
 
-        <HeroImageSlideshow images={heroImages} />\n      </section>
+        <HeroImageSlideshow images={heroImages} />
+      </section>
 
       <section className="intro-strip" id="about">
         <div className="intro-label">OUR PURPOSE</div>
