@@ -17,7 +17,7 @@ test("database commit is attempt-scoped and rechecks automatic publication gates
 test("homepage uploads always enter AI classification and cannot bypass safety through manual assignment", async () => {
   const actions = await read("app/admin/homepage/actions.ts");
   const upload = actions.slice(actions.indexOf("export async function uploadHomepageImages"), actions.indexOf("export async function setHomepageImageEnabled"));
-  assert.match(upload, /classification_status: selectedSector \? "classified" : "uploaded"/);
+  assert.match(upload, /classification_status: "uploaded"/);
   assert.match(upload, /classification_attempts").insert/);
   assert.match(upload, /homepage\/image\.uploaded/);
   assert.doesNotMatch(actions, /assignHomepageImageSector|manual_safety_confirmed|manual_suitability_confirmed/);
@@ -69,8 +69,8 @@ test("upload server action requires rights confirmation and verified storage rea
   assert.match(actions, /rights_confirmed"\) !== "yes"/);
   assert.match(actions, /inspectHomepageImageReadiness\(admin\)/);
   assert.match(actions, /if \(!readiness\.ready\)/);
-  assert.match(actions, /administrator_rejected_image/);
-  assert.match(actions, /classification_attempt_id", current\.classification_attempt_id\)/);
+  assert.match(actions, /const attemptId = crypto\.randomUUID\(\)/);
+  assert.match(actions, /replacement_for: replacementFor/);
 });
 
 test("homepage-only automatic publication is enabled by explicit policy with an 85 percent default", async () => {
