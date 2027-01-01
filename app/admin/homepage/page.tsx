@@ -1,9 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
-import SectorImageSlideshow from "@/components/public/sector-image-slideshow";
 import DeleteHomepageImageButton from "@/components/admin/homepage/delete-image-button";
 import HomepageImageUploadForm from "@/components/admin/homepage/image-upload-form";
 import HomepageImagePreview from "@/components/admin/homepage/image-preview";
-import RefreshButton from "@/components/admin/homepage/refresh-button";
 import { inspectHomepageImageReadiness } from "@/lib/homepage-images/readiness";
 import {
   deleteHomepageImage,
@@ -14,71 +12,38 @@ type HomepageImageRow = {
   id: string;
   original_filename: string;
   title: string;
-  description: string | null;
-  mime_type: string;
-  file_size_bytes: number;
   sector: string | null;
   alt_text: string;
-  caption: string | null;
-  classification_confidence: number | null;
-  classification_reasoning: string | null;
-  classification_uncertain: boolean;
-  classification_method: string | null;
-  classification_provider: string | null;
-  classification_model: string | null;
   classification_status: string;
-  classification_error: string | null;
   is_enabled: boolean;
-  usage_rights_confirmed: boolean;
-  classification_suitable: boolean | null;
-  classification_privacy_flags: string[];
-  classification_safety_flags: string[];
-  publication_method: string | null;
-  publication_decision_at: string | null;
-  publication_decision_by: string | null;
   publication_decision_reason: string | null;
-  classification_attempt_id: string | null;
-  usage_rights_confirmed_at: string | null;
-  usage_rights_confirmed_by: string | null;
-  display_order: number;
-  created_at: string;
+  classification_error: string | null;
 };
 
-const buttonClass =
-  "rounded-lg bg-emerald-800 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-900";
-const secondaryClass =
+const actionClass =
   "rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50";
+const dangerClass =
+  "rounded-lg border border-red-300 px-3 py-2 text-sm font-semibold text-red-800 hover:bg-red-50";
 
 function noticeFor(params: Record<string, string | string[] | undefined>) {
   if (typeof params.uploaded === "string") {
-    return `${params.uploaded} image${params.uploaded === "1" ? "" : "s"} uploaded.${typeof params.failed === "string" ? ` ${params.failed} batch item(s) failed.` : " Classification is queued and will be recovered automatically if initial delivery fails."}`;
+    return `${params.uploaded} image${params.uploaded === "1" ? "" : "s"} uploaded. AI checks are running; images remain private until they pass.`;
   }
-  if (params.visibility === "updated") return "Homepage image visibility was updated.";
-  if (params.deleted === "1") return "The image and its stored file were deleted.";
+  if (params.visibility === "updated") return "Image visibility updated.";
+  if (params.deleted === "1") return "Image removed.";
   return null;
-}
-
-function formatBytes(bytes: number) {
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 function firstParam(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] ?? "" : value ?? "";
 }
 
-function isPubliclyEligible(
-  image: HomepageImageRow,
-  activeSectors: Set<string>,
-) {
-  return image.classification_status === "classified" &&
-    image.is_enabled &&
-    Boolean(image.sector && activeSectors.has(image.sector)) &&
-    image.usage_rights_confirmed &&
-    image.classification_suitable === true &&
-    image.classification_privacy_flags.length === 0 &&
-    image.classification_safety_flags.length === 0 &&
-    Boolean(image.publication_method) &&
-    Boolean(image.alt_text?.trim());
+function imageStatus(image: HomepageImageRow) {
+  if (image.classification_status === "deleted") return "Removed";
+  if (image.classification_status === "uploaded" || image.classification_status === "processing") return "AI checking";
+  if (image.classification_status === "failed") return "Check failed";
+  if (image.is_enabled) return "Active on homepage";
+  return "Private";
 }
 
 export default async function HomepageImageManagementPage({
@@ -91,263 +56,114 @@ export default async function HomepageImageManagementPage({
   const readiness = await inspectHomepageImageReadiness(supabase);
   const { data, error } = await supabase
     .from("homepage_images")
-    .select("id,original_filename,title,description,mime_type,file_size_bytes,sector,alt_text,caption,classification_confidence,classification_reasoning,classification_uncertain,classification_method,classification_provider,classification_model,classification_status,classification_error,is_enabled,display_order,created_at,usage_rights_confirmed,usage_rights_confirmed_at,usage_rights_confirmed_by,classification_suitable,classification_privacy_flags,classification_safety_flags,publication_method,publication_decision_at,publication_decision_by,publication_decision_reason,classification_attempt_id")
+    .select("id,original_filename,title,sector,alt_text,classification_status,is_enabled,publication_decision_reason,classification_error")
     .order("created_at", { ascending: false });
-  const { data: sectors, error: sectorsError } = await supabase
-    .from("homepage_image_sectors").select("sector,is_active").order("sector");
-  const images = (data || []) as HomepageImageRow[];
-  const dataLoadError = error || sectorsError;
-  const activeSectors = new Set((sectors ?? []).filter((row) => row.is_active).map((row) => row.sector));
+  const images = (data ?? []) as HomepageImageRow[];
   const notice = noticeFor(params);
   const actionError = typeof params.error === "string" ? params.error : null;
-  const visibleImages = images;
-  const liveImages = images.filter((image) => image.classification_status !== "deleted");
-  const statistics = [
-    { label: "Total photographs", value: liveImages.length },
-    { label: "Published photographs", value: liveImages.filter((image) => isPubliclyEligible(image, activeSectors)).length },
-    { label: "Awaiting AI classification", value: liveImages.filter((image) => ["uploaded", "processing"].includes(image.classification_status)).length },
-    { label: "Private photographs", value: liveImages.filter((image) => image.classification_status === "classified" && !image.is_enabled).length },
-    { label: "Failed classifications", value: liveImages.filter((image) => image.classification_status === "failed").length },
-    { label: "Disabled photographs", value: liveImages.filter((image) => !image.is_enabled).length },
-  ];
+  const unavailableReason = readiness.checks
+    .filter((check) => check.status !== "ready")
+    .map((check) => check.label)
+    .join(", ");
 
   return (
-    <div className="space-y-8">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-xs font-bold tracking-[0.18em] text-emerald-800">
-            HOMEPAGE CONTENT
-          </p>
-          <h1 className="mt-2 text-3xl font-semibold text-gray-900">
-            Sector image management
-          </h1>
-          <p className="mt-2 max-w-3xl text-sm leading-6 text-gray-600">
-            Upload, replace, activate, deactivate, or remove homepage photographs. Every upload is checked privately by AI; only photographs that pass all rights, confidence, suitability, privacy, safety and file checks are published automatically.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <a href="#upload-photographs" className={buttonClass}>Upload Image</a>
-          <RefreshButton />
-          <span className={`rounded-full px-3 py-1 text-xs font-bold ${readiness.ready ? "bg-emerald-100 text-emerald-900" : "bg-amber-100 text-amber-950"}`}>
-            Storage {readiness.ready ? "ready" : "not ready"}
-          </span>
-        </div>
+    <main className="mx-auto max-w-5xl space-y-6">
+      <header>
+        <h1 className="text-2xl font-semibold text-gray-900">Homepage images</h1>
+        <p className="mt-1 text-sm text-gray-600">
+          Upload and manage the photographs shown on the homepage.
+        </p>
       </header>
 
       {notice && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+        <p role="status" className="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
           {notice}
-        </div>
+        </p>
       )}
       {actionError && (
-        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">
+        <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-900">
           {actionError}
-        </div>
+        </p>
       )}
-
-      {(error || !readiness.ready) && (
-        <section className="rounded-xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-950" aria-labelledby="readiness-heading">
-          <h2 id="readiness-heading" className="font-semibold">Storage readiness requirements</h2>
-          <p className="mt-2 leading-6">
-            The homepage continues to use its existing sector illustrations whenever no eligible image is available. Uploads and automatic visibility remain unavailable until each requirement below is verified against the configured Supabase project.
-          </p>
-          <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-            {readiness.checks.map((check) => (
-              <li key={check.key} className="rounded-lg border border-amber-200 bg-white/70 p-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold">{check.label}</span>
-                  <span className={`rounded-full px-2 py-0.5 text-xs font-bold capitalize ${
-                    check.status === "ready" ? "bg-emerald-100 text-emerald-900" :
-                      check.status === "missing" || check.status === "misconfigured" ? "bg-red-100 text-red-900" :
-                        "bg-amber-100 text-amber-950"
-                  }`}>{check.status}</span>
-                </div>
-                <p className="mt-1 text-xs leading-5">{check.detail}</p>
-                {check.status !== "ready" && <p className="mt-1 text-xs font-medium leading-5">{check.action}</p>}
-              </li>
-            ))}
-          </ul>
-        </section>
+      {error && (
+        <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-900">
+          Images could not be loaded: {error.message}
+        </p>
       )}
-      {dataLoadError && readiness.schemaReady && (
-        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">
-          Homepage image data could not be fully loaded: {dataLoadError.message}
-        </div>
+      {!readiness.ready && (
+        <p role="status" className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          Uploads are temporarily unavailable because storage is not ready: {unavailableReason || "Check storage configuration."}
+        </p>
       )}
 
       <HomepageImageUploadForm
         replacementFor={firstParam(params.replace)}
         ready={readiness.ready}
-        unavailableReason={readiness.checks.filter((check) => check.status !== "ready").map((check) => check.label).join(", ")}
+        unavailableReason={unavailableReason}
       />
 
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {statistics.map((statistic) => (
-          <article key={statistic.label} className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-            <p className="text-sm text-gray-600">{statistic.label}</p>
-            <p className="mt-2 text-2xl font-semibold text-gray-900">{readiness.schemaReady ? statistic.value : "—"}</p>
-          </article>
-        ))}
-      </section>
+      <section aria-labelledby="image-list-heading" className="space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="image-list-heading" className="text-lg font-semibold text-gray-900">Uploaded images</h2>
+          <span className="text-sm text-gray-500">{images.filter((image) => image.classification_status !== "deleted").length} images</span>
+        </div>
 
-          <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-            <h2 className="text-lg font-semibold text-gray-900">Slideshow preview</h2>
-            <p className="mt-1 text-sm text-gray-600">Preview enabled, successfully classified photographs in each public sector panel.</p>
-            <div className="mt-4 grid gap-5 md:grid-cols-3">
-              {(["tourism", "hospitality", "aviation"] as const).map((sector) => (
-                <div key={sector}>
-                  <h3 className="font-semibold capitalize text-gray-900">{sector}</h3>
-                  <SectorImageSlideshow
-                    sector={sector}
-                    images={images
-                      .filter((image) => image.sector === sector && isPubliclyEligible(image, activeSectors))
-                      .map((image) => ({ id: image.id, sector, alt_text: image.alt_text, caption: image.caption }))}
-                    fallbackSrc={`/images/sector-${sector}.svg`}
-                  />
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <section id="image-library" className="space-y-4 scroll-mt-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-xl font-semibold text-gray-900">
-                Image library
-              </h2>
-              <span className="text-sm text-gray-500">{visibleImages.length} shown · {liveImages.length} photographs</span>
-            </div>
-
-            {visibleImages.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-gray-300 bg-white p-8 text-center text-sm text-gray-500">
-                {liveImages.length === 0 ? "No homepage images have been uploaded." : "No images match these search and filter settings."}
-              </div>
-            ) : (
-              <div className="grid gap-5 xl:grid-cols-2">
-                {visibleImages.map((image) => (
-                  <article
-                    id={`image-${image.id}`}
-                    className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm"
-                    key={image.id}
-                  >
-                    <div className="grid gap-4 p-4 sm:grid-cols-[180px_1fr]">
-                      {image.classification_status === "deleted" ? (
-                        <div className="flex h-36 items-center justify-center rounded-lg bg-gray-100 px-4 text-center text-xs text-gray-600">
-                          Hidden; file cleanup is pending.
-                        </div>
-                      ) : (
-                        <HomepageImagePreview id={image.id} alt={image.alt_text || image.original_filename} />
-                      )}
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <div>
-                            <h3 className="break-all font-semibold text-gray-900">
-                            {image.title || image.original_filename}
-                            </h3>
-                            <p className="mt-1 text-xs text-gray-500">
-                              {formatBytes(image.file_size_bytes)} · {image.mime_type}
-                            </p>
-                          </div>
-                          <span className={`rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${image.publication_decision_reason?.startsWith("Rejected by administrator:") ? "bg-red-100 text-red-900" : "bg-gray-100 text-gray-700"}`}>
-                            {image.publication_decision_reason?.startsWith("Rejected by administrator:") ? "rejected" : image.classification_status}
-                          </span>
-                        </div>
-                        <div className="mt-3 flex flex-wrap gap-2 text-xs">
-                          {image.sector && (
-                            <span className="rounded-full bg-emerald-50 px-2.5 py-1 font-semibold capitalize text-emerald-900">
-                              {image.sector}
-                            </span>
-                          )}
-                          {image.classification_confidence !== null && (
-                            <span className="rounded-full bg-blue-50 px-2.5 py-1 text-blue-900">
-                              {Math.round(Number(image.classification_confidence) * 100)}% confidence
-                            </span>
-                          )}
-                          {image.classification_uncertain && (
-                            <span className="rounded-full bg-amber-100 px-2.5 py-1 font-semibold text-amber-900">
-                              Low confidence
-                            </span>
-                          )}
-                          {image.classification_method && (
-                            <span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-700">
-                              {image.classification_method === "ai" ? "AI assigned" : "Admin assigned"}
-                            </span>
-                          )}
-                          <span className={`rounded-full px-2.5 py-1 font-semibold ${isPubliclyEligible(image, activeSectors) ? "bg-green-100 text-green-900" : "bg-gray-100 text-gray-700"}`}>
-                            {isPubliclyEligible(image, activeSectors) ? "Publicly eligible" : "Private / not eligible"}
-                          </span>
-                        </div>
-                        {image.classification_reasoning && (
-                          <p className="mt-3 text-sm leading-5 text-gray-600">
-                            <span className="font-semibold text-gray-800">Classification note:</span>{" "}
-                            {image.classification_reasoning}
-                          </p>
-                        )}
-                        {image.classification_suitable === false && (
-                          <span className="rounded-full bg-red-100 px-2.5 py-1 font-semibold text-red-900">Unsuitable image</span>
-                        )}
-                        {image.classification_privacy_flags.map((flag) => (
-                          <span key={`privacy-${flag}`} className="rounded-full bg-amber-100 px-2.5 py-1 font-semibold text-amber-900">Privacy review: {flag}</span>
-                        ))}
-                        {image.classification_safety_flags.map((flag) => (
-                          <span key={`safety-${flag}`} className="rounded-full bg-red-100 px-2.5 py-1 font-semibold text-red-900">Safety review: {flag}</span>
-                        ))}
-                        {image.classification_provider && image.classification_model && (
-                          <p className="mt-2 text-xs text-gray-500">
-                            AI model: {image.classification_provider} / {image.classification_model}
-                          </p>
-                        )}
-                        <p className="mt-2 text-xs text-gray-600">
-                          Rights confirmed: {image.usage_rights_confirmed ? "yes" : "no"} · Publication: {isPubliclyEligible(image, activeSectors) ? `${image.publication_method} and public` : "private"}
-                        </p>
-                        {image.usage_rights_confirmed_at && (
-                          <p className="mt-1 text-xs text-gray-500">
-                            Rights confirmed {new Date(image.usage_rights_confirmed_at).toLocaleString()}
-                            
-                          </p>
-                        )}
-                        {image.publication_decision_at && (
-                          <p className="mt-1 text-xs text-gray-500">
-                            Decision {new Date(image.publication_decision_at).toLocaleString()}
-                            
-                          </p>
-                        )}
-                        {image.publication_decision_reason && (
-                          <p className="mt-2 text-xs leading-5 text-gray-600">Decision: {image.publication_decision_reason}</p>
-                        )}
-                        {image.classification_attempt_id && (
-                          <p className="mt-1 break-all font-mono text-[11px] text-gray-500">
-                            Attempt: {image.classification_attempt_id}
-                          </p>
-                        )}
-                        {image.classification_error && (
-                          <p className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
-                            {image.classification_error}
-                          </p>
-                        )}
-                      </div>
+        {images.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-gray-300 bg-white p-8 text-center text-sm text-gray-500">
+            No images uploaded yet.
+          </p>
+        ) : (
+          <div className="space-y-3">
+            {images.map((image) => {
+              const removed = image.classification_status === "deleted";
+              const reason = image.classification_error || image.publication_decision_reason;
+              return (
+                <article key={image.id} className="flex flex-col gap-4 rounded-xl border border-gray-200 bg-white p-4 sm:flex-row">
+                  <div className="w-full shrink-0 sm:w-40">
+                    {removed ? (
+                      <div className="flex h-28 items-center justify-center rounded-lg bg-gray-100 text-xs text-gray-500">Image removed</div>
+                    ) : (
+                      <HomepageImagePreview id={image.id} alt={image.alt_text || image.original_filename} />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="break-all font-semibold text-gray-900">{image.title || image.original_filename}</h3>
+                      <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-700">{imageStatus(image)}</span>
+                      {image.sector && <span className="text-xs capitalize text-gray-500">{image.sector}</span>}
                     </div>
-
-                    <div className="flex flex-wrap items-center gap-2 border-t border-gray-100 p-4">
-                      {image.classification_status === "classified" && (
+                    {!removed && reason && (
+                      <p className="mt-2 text-sm leading-5 text-gray-600">{reason}</p>
+                    )}
+                    {!removed && !reason && image.classification_status === "processing" && (
+                      <p className="mt-2 text-sm text-gray-500">AI checks are running. This image is not visible to visitors yet.</p>
+                    )}
+                    {!removed && image.classification_status === "classified" && !image.is_enabled && (
+                      <p className="mt-2 text-sm text-gray-500">This image is private and is not currently shown on the homepage.</p>
+                    )}
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {!removed && image.classification_status === "classified" && (
                         <form action={setHomepageImageEnabled}>
                           <input type="hidden" name="id" value={image.id} />
                           <input type="hidden" name="enabled" value={image.is_enabled ? "false" : "true"} />
-                          <button type="submit" className={secondaryClass}>{image.is_enabled ? "Deactivate" : "Activate"}</button>
+                          <button type="submit" className={actionClass}>{image.is_enabled ? "Deactivate" : "Activate"}</button>
                         </form>
+                      )}
+                      {!removed && (
+                        <a href={`/admin/homepage?replace=${image.id}#upload-photographs`} className={actionClass}>Replace Image</a>
                       )}
                       <form action={deleteHomepageImage}>
                         <input type="hidden" name="id" value={image.id} />
-                        <DeleteHomepageImageButton retryCleanup={image.classification_status === "deleted"} />
+                        <DeleteHomepageImageButton retryCleanup={removed} />
                       </form>
-                      {image.classification_status !== "deleted" && <a href={`/admin/homepage?replace=${image.id}#upload-photographs`} className={secondaryClass}>Replace Image</a>}
                     </div>
-                  </article>
-                ))}
-              </div>
-            )}
-          </section>
-
-
-    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
+    </main>
   );
 }
