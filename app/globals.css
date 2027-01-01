@@ -788,12 +788,13 @@
   .publication-content table { display: block; max-width: 100%; overflow-x: auto; white-space: nowrap; }
 }
 @keyframes homepage-slideshow-fade {
-  from { opacity: 0.45; }
-  to { opacity: 1; }
+  from { opacity: 0.55; transform: scale(1.08); }
+  to { opacity: 1; transform: scale(1); }
 }
 
 .homepage-slideshow-image {
-  animation: homepage-slideshow-fade 650ms ease-in-out;
+  animation: homepage-slideshow-fade 3.5s ease-in-out both;
+  will-change: opacity, transform;
 }
 
 @media (prefers-reduced-motion: reduce) {
