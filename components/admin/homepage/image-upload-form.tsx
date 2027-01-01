@@ -21,9 +21,11 @@ type Preview = { file: File; url: string };
 export default function HomepageImageUploadForm({
   ready,
   unavailableReason,
+  replacementFor,
 }: {
   ready: boolean;
   unavailableReason?: string;
+  replacementFor?: string;
 }) {
   const [state, formAction, pending] = useActionState(
     uploadHomepageImages,
@@ -104,7 +106,7 @@ export default function HomepageImageUploadForm({
             id="homepage-upload-heading"
             className="text-xl font-semibold text-gray-900"
           >
-            Upload photographs
+            {replacementFor ? "Replace photograph" : "Upload photographs"}
           </h2>
           <p className="mt-1 max-w-3xl text-sm leading-6 text-gray-600">
             Select up to two rights-confirmed images. AI classification runs in
@@ -118,6 +120,8 @@ export default function HomepageImageUploadForm({
       </div>
 
       <form action={formAction} className="mt-5 space-y-4">
+        {replacementFor && <input type="hidden" name="replacement_for" value={replacementFor} />}
+        {replacementFor && <p className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-950">Replacement mode: the existing photograph remains public until the new upload passes all automatic checks.</p>}
         {!ready && (
           <p
             role="status"
@@ -236,7 +240,7 @@ export default function HomepageImageUploadForm({
             disabled={pending || !ready || previews.length === 0}
             className="rounded-lg bg-emerald-800 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800"
           >
-            {pending ? "Uploading photographs…" : "Upload photographs"}
+            {pending ? "Uploading photograph…" : replacementFor ? "Replace Image" : "Upload Image"}
           </button>
           {previews.length > 0 && (
             <button
