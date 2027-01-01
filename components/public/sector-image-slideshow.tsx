@@ -16,11 +16,10 @@ export default function SectorImageSlideshow({
   const [index, setIndex] = useState(0);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
-  const [manuallyPaused, setManuallyPaused] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [failedImageId, setFailedImageId] = useState<string | null>(null);
   const hasMultiple = images.length > 1;
-  const paused = hovered || focused || manuallyPaused || reducedMotion;
+  const paused = hovered || focused || reducedMotion;
   const activeIndex = images.length ? index % images.length : 0;
   const currentImage = images[activeIndex];
   const image = currentImage?.id === failedImageId ? undefined : currentImage;
@@ -93,9 +92,6 @@ export default function SectorImageSlideshow({
           >
             <span aria-hidden="true">‹</span>
           </button>
-          <span className="min-w-10 text-center text-xs">
-            {activeIndex + 1} / {images.length}
-          </span>
           <button
             type="button"
             className="rounded-full px-2 py-1 text-sm hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
