@@ -82,6 +82,17 @@ export async function uploadHomepageImages(
   void previousState;
   const { user, admin } = await requireHomepageAdmin();
   const selectedSector = "";
+  const replacementFor = formString(formData, "replacement_for");
+  if (replacementFor && !uuidPattern.test(replacementFor)) {
+    return { submitted: true, message: "The image selected for replacement is invalid.", items: [] };
+  }
+  if (replacementFor) {
+    const { data: original, error: originalError } = await admin.from("homepage_images")
+      .select("id,classification_status").eq("id", replacementFor).maybeSingle();
+    if (originalError || !original || original.classification_status === "deleted") {
+      return { submitted: true, message: "The existing homepage image could not be found for replacement.", items: [] };
+    }
+  }
   if (formString(formData, "rights_confirmed") !== "yes") {
     return { submitted: true, message: "Confirm that you have the rights or permission to use every selected photograph.", items: [] };
   }
@@ -164,6 +175,7 @@ export async function uploadHomepageImages(
         mime_type: mimeType,
         file_size_bytes: sanitized.bytes.length,
         sector: selectedSector || null,
+        replacement_for: replacementFor || null,
         classification_method: selectedSector ? "manual" : null,
         classification_reasoning: selectedSector ? "Sector assigned manually by an administrator during upload." : null,
         classification_status: selectedSector ? "classified" : "uploaded",
@@ -218,9 +230,9 @@ export async function uploadHomepageImages(
       items.push({
         fileName: safeFilename(file.name),
         status: "uploaded",
-        message: selectedSector
-          ? "Uploaded to private Storage and assigned to the selected sector. It remains hidden until an administrator enables it."
-          : "Uploaded to private Storage. Classification is queued and will be recovered automatically if initial delivery fails.",
+        message: replacementFor
+          ? "Replacement uploaded privately. The current homepage image stays live until this new image passes every AI publication check."
+          : "Uploaded to private Storage. AI classification is queued and will be recovered automatically if initial delivery fails.",
       });
     } catch (error) {
       console.error("[HOMEPAGE IMAGES] One batch item could not be completed.", {
