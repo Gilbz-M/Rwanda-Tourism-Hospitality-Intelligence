@@ -787,24 +787,25 @@
   .publication-form__submit { width: 100%; }
   .publication-content table { display: block; max-width: 100%; overflow-x: auto; white-space: nowrap; }
 }
-@keyframes homepage-slideshow-fade {
+@keyframes homepage-slideshow-dissolve {
   0% {
     opacity: 0;
-    transform: scale(1.045);
-    filter: saturate(0.88);
+    transform: scale(1.035);
+    filter: saturate(0.92) blur(2px);
   }
-  18% {
+  22% {
     opacity: 1;
+    filter: saturate(0.96) blur(0);
   }
   100% {
     opacity: 1;
     transform: scale(1);
-    filter: saturate(1);
+    filter: saturate(1) blur(0);
   }
 }
 
 .homepage-slideshow-image {
-  animation: homepage-slideshow-fade 7.5s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  animation: homepage-slideshow-dissolve 10s cubic-bezier(0.2, 0.65, 0.25, 1) both;
   will-change: opacity, transform, filter;
 }
 
