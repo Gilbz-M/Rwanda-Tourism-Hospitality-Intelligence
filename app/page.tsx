@@ -4,6 +4,8 @@ import ResearchReviewsSpotlight from "@/components/public/research-reviews-spotl
 import HomepageSectorGrid from "@/components/public/homepage-sector-grid";
 import SiteHeader from "@/components/public/site-header";
 import SiteFooter from "@/components/public/site-footer";
+import HeroImageSlideshow from "@/components/public/hero-image-slideshow";
+import { getPublicHomepageHeroImages } from "@/lib/homepage-images/public";
 
 const platformFeatures = [
   {
@@ -36,7 +38,7 @@ const platformFeatures = [
   },
 ];
 
-export default function Home() {
+export default async function Home() {\n  const heroImages = await getPublicHomepageHeroImages();
   return (
     <main>
       <SiteHeader />
@@ -75,28 +77,7 @@ export default function Home() {
           </div>
         </div>
 
-        <div className="hero-visual" aria-label="Rwanda landscape illustration">
-          <div className="visual-label">
-            <span>01 / OUR FOCUS</span>
-            <span>RWANDA &amp; BEYOND</span>
-          </div>
-          <div className="landscape">
-            <div className="sun" />
-            <div className="mountain mountain-back" />
-            <div className="mountain mountain-middle" />
-            <div className="mountain mountain-front" />
-            <div className="landscape-caption">
-              <span>INSIGHT INTO AN INDUSTRY</span>
-              <strong>Beyond the destination.</strong>
-            </div>
-          </div>
-          <div className="visual-footer">
-            <span>TOURISM</span>
-            <span>HOSPITALITY</span>
-            <span>AVIATION</span>
-          </div>
-        </div>
-      </section>
+        <HeroImageSlideshow images={heroImages} />\n      </section>
 
       <section className="intro-strip" id="about">
         <div className="intro-label">OUR PURPOSE</div>
