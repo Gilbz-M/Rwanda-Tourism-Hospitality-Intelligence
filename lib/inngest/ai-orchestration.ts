@@ -805,14 +805,36 @@ export const executeAiOrchestration =
           "retrieve-and-save-research-evidence",
           async () => {
             try {
-              const sources = await retrieveAndSaveEvidence(
+              const primarySources = await retrieveAndSaveEvidence(
                 admin,
-                `${task.title}\n${task.instructions}`.slice(
-                  0,
-                  1200
-                ),
-                requestedBy
+                `${task.title}\n${task.instructions}`.slice(0, 1200),
+                requestedBy,
+                { prioritizePrimary: true }
               );
+
+              // A separate regional/benchmark search broadens the evidence base.
+              // Searches are deliberately sequential so each pass can reuse
+              // sources saved by the previous pass instead of creating duplicates.
+              const regionalSources = await retrieveAndSaveEvidence(
+                admin,
+                `${task.title} Rwanda East Africa regional comparison benchmarks market trends`.slice(0, 1200),
+                requestedBy,
+                { prioritizePrimary: false }
+              );
+
+              const uniqueSources = new Map<string, EvidenceSource>();
+              for (const source of [...primarySources, ...regionalSources]) {
+                if (!uniqueSources.has(source.id)) uniqueSources.set(source.id, source);
+              }
+              const sources = [...uniqueSources.values()]
+                .sort((a, b) => {
+                  const rank = (quality: EvidenceSource["source_quality"]) =>
+                    quality === "primary_official" ? 3 :
+                    quality === "reputable_secondary" ? 2 : 1;
+                  return rank(b.source_quality) - rank(a.source_quality) ||
+                    (b.relevance_score ?? 0) - (a.relevance_score ?? 0);
+                })
+                .slice(0, 16);
 
               return {
                 success: true,
