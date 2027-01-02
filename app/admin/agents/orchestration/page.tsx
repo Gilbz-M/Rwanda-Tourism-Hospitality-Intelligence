@@ -26,13 +26,6 @@ export default async function OrchestrationPage() {
   return (
     <div className="space-y-8">
       <div>
-        <Link
-          href="/admin/agents"
-          className="text-sm text-gray-500 hover:text-gray-900"
-        >
-          AI Agent Centre
-        </Link>
-
         <h1 className="mt-2 text-2xl font-bold text-gray-900">
           Research Activity
         </h1>
@@ -42,7 +35,11 @@ export default async function OrchestrationPage() {
         </p>
       </div>
 
-      <section className="rounded-xl border border-gray-200 bg-white p-6">
+      <details className="rounded-xl border border-gray-200 bg-white p-5">
+        <summary className="cursor-pointer text-sm font-semibold text-gray-800">
+          Manual research controls
+        </summary>
+        <div className="pt-4">
         <div className="mb-5">
           <h2 className="text-lg font-semibold text-gray-900">
             Start research manually
@@ -63,7 +60,8 @@ export default async function OrchestrationPage() {
             tasks={tasks ?? []}
           />
         )}
-      </section>
+        </div>
+      </details>
 
       <section>
         <div className="mb-5">
@@ -78,29 +76,34 @@ export default async function OrchestrationPage() {
         <RunMonitor />
       </section>
 
-      <section className="rounded-xl border border-amber-200 bg-amber-50 p-5">
-        <h2 className="font-semibold text-amber-900">
-          Editorial and publication safeguards
-        </h2>
-
-        <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-amber-900">
-          <li>
-            All AI-generated research and publication content remains a draft.
-          </li>
-          <li>
-            AI agents cannot approve, publish or independently authorise
-            publication.
-          </li>
-          <li>
-            Human editorial review and explicit publication authorisation
-            remain mandatory.
-          </li>
-          <li>
-            Generated claims, sources and citations must be verified before
-            approval.
-          </li>
-        </ul>
-      </section>
+      <details className="rounded-xl border border-gray-200 bg-white p-4">
+        <summary className="cursor-pointer text-sm font-semibold text-gray-700">Workflow safeguards</summary>
+        <div className="pt-3">
+            <div>
+          <h2 className="font-semibold text-amber-900">
+            Editorial and publication safeguards
+          </h2>
+  
+          <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-amber-900">
+            <li>
+              All AI-generated research and publication content remains a draft.
+            </li>
+            <li>
+              AI agents cannot approve, publish or independently authorise
+              publication.
+            </li>
+            <li>
+              Human editorial review and explicit publication authorisation
+              remain mandatory.
+            </li>
+            <li>
+              Generated claims, sources and citations must be verified before
+              approval.
+            </li>
+          </ul>
+        </section
+        </div>
+      </details>>
     </div>
   );
 }
