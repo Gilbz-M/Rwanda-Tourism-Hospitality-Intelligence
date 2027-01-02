@@ -5,7 +5,7 @@ import { dispatchAiOrchestrationOutbox } from "@/lib/inngest/outbox-dispatcher";
 import { recoverExpiredAiRuns } from "@/lib/inngest/recovery-watchdog";
 import { executeZeusCollaboration } from "@/lib/inngest/zeus-collaboration";
 import { dispatchZeusCollaborationOutbox } from "@/lib/inngest/collaboration-outbox-dispatcher";
-import { submitCompletedResearchForReview } from "@/lib/inngest/publication-review";
+import { saveCompletedResearchDraft } from "@/lib/inngest/publication-review";
 import {
   classifyHomepageImage,
   dispatchQueuedHomepageImageClassifications,
@@ -22,7 +22,7 @@ export const { GET, POST, PUT } = serve({
     recoverExpiredAiRuns,
     executeZeusCollaboration,
     dispatchZeusCollaborationOutbox,
-    submitCompletedResearchForReview,
+    saveCompletedResearchDraft,
     classifyHomepageImage,
     dispatchQueuedHomepageImageClassifications,
     recoverStaleHomepageImageClassifications,
