@@ -5,6 +5,7 @@ import {
   publishApprovedPublication,
   submitForReview,
 } from "./actions";
+import { approvePublication, requestRevision } from "@/app/admin/editorial/actions";
 import PublicationForm from "@/components/admin/content/publication-form";
 
 const statusColors: Record<string, string> = {
@@ -29,7 +30,7 @@ export default async function ContentPage({
     ? Math.min(rawPage, 10_000)
     : 1;
 
-  const [{ data: publicationRows, error, count }, { data: topics }] = await Promise.all([
+  const [{ data: publicationRows, error, count }, { data: topics }, { data: reviewRows, error: reviewError }] = await Promise.all([
     supabase
       .from("publications")
       .select("id,title,slug,category,status,created_at,published_at", { count: "exact" })
@@ -41,6 +42,12 @@ export default async function ContentPage({
       .select("id,name")
       .eq("is_active", true)
       .order("name"),
+    supabase
+      .from("publications")
+      .select("id,title,category,excerpt,created_at")
+      .eq("status", "in_review")
+      .order("created_at", { ascending: true })
+      .limit(30),
   ]);
   const publications = (publicationRows || []).slice(0, pageSize);
   const hasNextPage = (publicationRows?.length || 0) > pageSize;
@@ -51,9 +58,9 @@ export default async function ContentPage({
         <div style={{ color: "#9a7b3e", fontSize: 11, fontWeight: 800, letterSpacing: 1.5 }}>
           PUBLISHING WORKSPACE
         </div>
-        <h1 style={{ color: "#173f31", fontSize: 30, margin: "8px 0" }}>Content Management</h1>
+        <h1 style={{ color: "#173f31", fontSize: 30, margin: "8px 0" }}>Drafts &amp; Publishing</h1>
         <p style={{ color: "#69756d", fontSize: 14 }}>
-          Create, organise, review and manage research publications.
+          Edit drafts, review submissions and publish approved research from one workspace.
         </p>
       </div>
 
@@ -61,7 +68,11 @@ export default async function ContentPage({
       {params.success && <div style={{ padding: 13, background: "#eaf5ed", color: "#23613d", borderRadius: 7, marginBottom: 16 }}>{params.success}</div>}
       {error && <div style={{ padding: 13, background: "#fff0ef", color: "#a32b22", borderRadius: 7, marginBottom: 16 }}>Could not load publications: {error.message}</div>}
 
-      <section style={{ background: "white", border: "1px solid #e6e9e3", borderRadius: 10, padding: 24, marginBottom: 25 }}>
+      <details style={{ background: "white", border: "1px solid #e6e9e3", borderRadius: 10, padding: 20, marginBottom: 25 }}>
+        <summary style={{ color: "#234a38", fontSize: 15, fontWeight: 700, cursor: "pointer" }}>
+          + Create a publication manually
+        </summary>
+        <div style={{ paddingTop: 20 }}>
         <PublicationForm
           mode="create"
           action={createPublication}
@@ -77,11 +88,42 @@ export default async function ContentPage({
             status: "draft",
           }}
         />
+        </div>
+      </details>
+
+      {reviewError && <div style={{ padding: 13, background: "#fff0ef", color: "#a32b22", borderRadius: 7, marginBottom: 16 }}>Could not load editorial submissions: {reviewError.message}</div>}
+      <section style={{ background: "white", border: "1px solid #e6e9e3", borderRadius: 10, padding: 24, marginBottom: 25 }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 16 }}>
+          <h2 style={{ color: "#234a38", fontSize: 18, margin: 0 }}>Needs your review</h2>
+          <span style={{ background: "#f7f0df", color: "#8a6a2e", padding: "6px 11px", borderRadius: 20, fontSize: 12, fontWeight: 700 }}>
+            {reviewRows?.length ?? 0} awaiting review
+          </span>
+        </div>
+        {!reviewRows?.length ? (
+          <p style={{ color: "#77827a", fontSize: 13 }}>No drafts are waiting for editorial review.</p>
+        ) : reviewRows.map((item) => (
+          <article key={item.id} style={{ borderTop: "1px solid #e9ede7", padding: "16px 0" }}>
+            <div style={{ color: "#9a7b3e", fontSize: 11, fontWeight: 700, textTransform: "uppercase" }}>{item.category}</div>
+            <h3 style={{ color: "#294a39", fontSize: 16, margin: "6px 0" }}>{item.title}</h3>
+            <p style={{ color: "#748078", fontSize: 13, lineHeight: 1.6 }}>{item.excerpt || "No summary provided."}</p>
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center", marginTop: 12 }}>
+              <Link href={`/admin/content/${item.id}`} style={{ color: "#23634a", fontSize: 12, fontWeight: 700 }}>Open and edit</Link>
+              <form action={approvePublication}>
+                <input type="hidden" name="id" value={item.id} />
+                <button style={smallButton}>Approve</button>
+              </form>
+              <form action={requestRevision}>
+                <input type="hidden" name="id" value={item.id} />
+                <button style={{ ...smallButton, color: "#8b5a17" }}>Return to drafts</button>
+              </form>
+            </div>
+          </article>
+        ))}
       </section>
 
       <section style={{ background: "white", border: "1px solid #e6e9e3", borderRadius: 10, padding: 24 }}>
-        <h2 style={{ color: "#234a38", fontSize: 18, marginTop: 0 }}>All publications</h2>
-        <p style={{ color: "#77827a", fontSize: 12 }}>Manage existing articles and their publication workflow.</p>
+        <h2 style={{ color: "#234a38", fontSize: 18, marginTop: 0 }}>All drafts and publications</h2>
+        <p style={{ color: "#77827a", fontSize: 12 }}>Open any article to edit it. Approved articles can be published here.</p>
 
         {!publications?.length ? (
           <div style={{ padding: 25, textAlign: "center", color: "#77827a", background: "#f7f8f5", borderRadius: 8 }}>
