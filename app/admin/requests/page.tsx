@@ -25,6 +25,7 @@ export default async function AdminRequestsPage({
     typeof params.status === "string" ? params.status.trim() : "";
 
   const supabase = await createClient();
+  const { data: isSuperAdmin } = await supabase.rpc("is_super_admin");
 
   let query = supabase
     .from("research_requests")
@@ -59,12 +60,20 @@ export default async function AdminRequestsPage({
           </h1>
           <p className="mt-1 max-w-3xl text-sm text-gray-600">
             Review external research requests submitted through the public
-            portal and update their status. Accepting a request creates or
-            reuses its draft task in AI Agent Centre.
+            portal. Accepting a request saves it as a draft and sends it to
+            Zeus for Super Admin coordination.
           </p>
         </div>
 
         <div className="flex flex-wrap gap-2">
+          {isSuperAdmin === true && (
+            <Link
+              href="/admin/zeus"
+              className="rounded-lg bg-amber-100 px-4 py-2 text-sm font-semibold text-amber-950 hover:bg-amber-200"
+            >
+              Open Zeus
+            </Link>
+          )}
           <Link
             href="/admin/agents/orchestration"
             className="rounded-lg border border-emerald-700 bg-white px-4 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-50"
@@ -185,7 +194,7 @@ export default async function AdminRequestsPage({
                           type="submit"
                           className="rounded-lg bg-emerald-800 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-900"
                         >
-                          Accept &amp; start research
+                          Accept &amp; send to Zeus
                         </button>
                       </form>
                     ) : item.status === "accepted" ? (
