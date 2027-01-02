@@ -29,9 +29,9 @@ export async function approvePublication(formData: FormData) {
   const { supabase, user } = await requireAdmin();
 
   const id = String(formData.get("id") || "");
-  if (!validUuid(id)) redirect("/admin/editorial?error=Invalid%20publication%20ID");
+  if (!validUuid(id)) redirect("/admin/content?error=Invalid%20publication%20ID");
   if (!canTransitionPublication("in_review", "approved")) {
-    redirect("/admin/editorial?error=The+editorial+approval+transition+is+not+available");
+    redirect("/admin/content?error=The+editorial+approval+transition+is+not+available");
   }
 
   const { data: approved, error } = await supabase
@@ -46,9 +46,9 @@ export async function approvePublication(formData: FormData) {
     .maybeSingle();
 
   if (error) {
-    redirect(`/admin/editorial?error=${encodeURIComponent(error.message)}`);
+    redirect(`/admin/content?error=${encodeURIComponent(error.message)}`);
   }
-  if (!approved) redirect("/admin/editorial?error=Publication%20was%20not%20found%20in%20review");
+  if (!approved) redirect("/admin/content?error=Publication%20was%20not%20found%20in%20review");
 
   if (!(await recordEditorialAudit({
     userId: user.id,
@@ -56,21 +56,21 @@ export async function approvePublication(formData: FormData) {
     publicationId: id,
     details: { from_status: "in_review", to_status: "approved" },
   }))) {
-    redirect("/admin/editorial?error=Approval+completed+but+its+audit+record+could+not+be+confirmed");
+    redirect("/admin/content?error=Approval+completed+but+its+audit+record+could+not+be+confirmed");
   }
 
   revalidatePath("/admin/editorial");
   revalidatePath("/admin/content");
-  redirect("/admin/editorial?success=Publication%20approved");
+  redirect("/admin/content?success=Publication%20approved");
 }
 
 export async function requestRevision(formData: FormData) {
   const { supabase, user } = await requireAdmin();
 
   const id = String(formData.get("id") || "");
-  if (!validUuid(id)) redirect("/admin/editorial?error=Invalid%20publication%20ID");
+  if (!validUuid(id)) redirect("/admin/content?error=Invalid%20publication%20ID");
   if (!canTransitionPublication("in_review", "draft")) {
-    redirect("/admin/editorial?error=The+revision+transition+is+not+available");
+    redirect("/admin/content?error=The+revision+transition+is+not+available");
   }
 
   const { data: revised, error } = await supabase
@@ -85,9 +85,9 @@ export async function requestRevision(formData: FormData) {
     .maybeSingle();
 
   if (error) {
-    redirect(`/admin/editorial?error=${encodeURIComponent(error.message)}`);
+    redirect(`/admin/content?error=${encodeURIComponent(error.message)}`);
   }
-  if (!revised) redirect("/admin/editorial?error=Publication%20was%20not%20found%20in%20review");
+  if (!revised) redirect("/admin/content?error=Publication%20was%20not%20found%20in%20review");
 
   if (!(await recordEditorialAudit({
     userId: user.id,
@@ -95,10 +95,10 @@ export async function requestRevision(formData: FormData) {
     publicationId: id,
     details: { from_status: "in_review", to_status: "draft" },
   }))) {
-    redirect("/admin/editorial?error=Publication+returned+for+revision+but+its+audit+record+could+not+be+confirmed");
+    redirect("/admin/content?error=Publication+returned+for+revision+but+its+audit+record+could+not+be+confirmed");
   }
 
   revalidatePath("/admin/editorial");
   revalidatePath("/admin/content");
-  redirect("/admin/editorial?success=Publication%20returned%20to%20draft%20for%20revision");
+  redirect("/admin/content?success=Publication%20returned%20to%20draft%20for%20revision");
 }
