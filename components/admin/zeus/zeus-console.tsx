@@ -74,6 +74,7 @@ export default function ZeusConsole({
   initialSnapshot: ZeusSnapshot;
 }) {
   const [snapshot, setSnapshot] = useState<ZeusSnapshot>(initialSnapshot);
+  const [showCollaboration, setShowCollaboration] = useState(false);
 
   const [messages, setMessages] = useState<MessageItem[]>([
     {
@@ -466,9 +467,12 @@ export default function ZeusConsole({
       </section>
 
       <aside className="space-y-4">
-        <details className="rounded-xl border border-gray-200 bg-white p-4">
+        <details
+          className="rounded-xl border border-gray-200 bg-white p-4"
+          onToggle={(event) => setShowCollaboration(event.currentTarget.open)}
+        >
           <summary className="cursor-pointer text-sm font-semibold text-gray-900">Specialist collaboration settings</summary>
-          <div className="pt-4"><ZeusCollaborationPanel /></div>
+          {showCollaboration && <div className="pt-4"><ZeusCollaborationPanel /></div>}
         </details>
         <details className="rounded-xl border border-gray-200 bg-white p-4">
           <summary className="cursor-pointer text-sm font-semibold text-gray-900">System status and technical details</summary>
