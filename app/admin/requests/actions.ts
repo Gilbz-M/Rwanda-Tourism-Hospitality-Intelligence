@@ -8,6 +8,7 @@ import {
   ensureResearchRequestTaskHandoff,
   researchRequestTaskMarker,
 } from "@/lib/research-requests/task-handoff.mjs";
+import { ZEUS_ROOM_ID } from "@/lib/ai/collaboration-room";
 
 const VALID_STATUSES = new Set([
   "new",
@@ -143,57 +144,44 @@ export async function updateResearchRequestStatus(formData: FormData) {
       redirect(`/admin/requests?error=${encodeURIComponent(message)}`);
     }
 
-    // Start the standard research workflow immediately after accepting the request.
-    // Specialist selection and sequential execution stay in the background.
-    const { data: enabledAgents, error: agentsError } = await admin
-      .from("ai_agents")
-      .select("id")
-      .eq("is_enabled", true)
-      .order("name")
-      .limit(8);
-
-    let queued = false;
-    let queueNotice = "";
-    if (agentsError) {
-      queueNotice = "The request was accepted, but the research team could not be checked. Open AI Agent Centre to start it.";
-    } else if (!enabledAgents?.length) {
-      queueNotice = "The request was accepted, but no AI specialists are enabled yet. Enable the research team in AI Agent Centre.";
-    } else {
-      const { data: existingRuns, error: runsError } = await admin
-        .from("ai_agent_runs")
-        .select("id,status")
-        .eq("task_id", handoff.taskId)
-        .order("created_at", { ascending: false })
-        .limit(1);
-
-      if (runsError) {
-        queueNotice = "The request was accepted, but its research run could not be checked. Open AI Agent Centre to continue.";
-      } else if (existingRuns?.length) {
-        queued = ["queued", "running", "completed"].includes(existingRuns[0].status);
-        queueNotice = queued
-          ? "Research is already queued or completed for this request."
-          : "The request already has a previous run. Review or retry it in AI Agent Centre.";
-      } else {
-        const { error: queueError } = await admin.rpc("create_ai_orchestration_run", {
-          p_task_id: handoff.taskId,
-          p_mode: "sequential",
-          p_agent_ids: enabledAgents.map((agent) => agent.id),
-          p_requested_by: user.id,
-          p_original_run_id: null,
-        });
-        if (queueError) {
-          queueNotice = "The request was accepted, but research could not be queued. Open AI Agent Centre to start it.";
-        } else {
-          queued = true;
-          queueNotice = "Research has been queued. Specialists are working in the background.";
-        }
-      }
-    }
+    // Notify Zeus that an accepted research request is ready for coordination.
+    // The task stays a draft until the Super Admin instructs Zeus to start it.
+    const { error: zeusNoticeError } = await admin.rpc("append_ai_collaboration_message", {
+      p_room_id: ZEUS_ROOM_ID,
+      p_cycle_id: null,
+      p_sender_type: "system",
+      p_sender_agent_id: null,
+      p_content: [
+        "NEW ACCEPTED RESEARCH REQUEST",
+        `Task ID: ${handoff.taskId}`,
+        `Request ID: ${reqRow.id}`,
+        `Field: ${reqRow.sector}`,
+        `Topic: ${reqRow.topic_title}`,
+        "",
+        "Research brief:",
+        reqRow.brief,
+        "",
+        "The task is saved as a draft. Wait for the Super Admin to instruct you before starting specialist orchestration.",
+      ].join("\n").slice(0, 12000),
+      p_metadata: {
+        source: "research_request_intake",
+        taskId: handoff.taskId,
+        requestId: reqRow.id,
+        sector: reqRow.sector,
+        actorUserId: user.id,
+      },
+    });
 
     revalidatePath("/admin/requests");
     revalidatePath("/admin/agents");
-    revalidatePath("/admin/agents/orchestration");
-    redirect(`/admin/requests?accepted=1&queued=${queued ? "1" : "0"}&notice=${encodeURIComponent(queueNotice)}`);
+    revalidatePath("/admin/zeus");
+    revalidatePath("/admin/content");
+
+    const notice = zeusNoticeError
+      ? "Request accepted and saved as a draft task. Open Zeus to coordinate it; the automatic room notification could not be saved."
+      : "Request accepted and saved as a draft task. Zeus has been notified and is ready for your instructions.";
+
+    redirect(`/admin/requests?accepted=1&notice=${encodeURIComponent(notice)}`);
   }
 
   const { error } = await supabase
