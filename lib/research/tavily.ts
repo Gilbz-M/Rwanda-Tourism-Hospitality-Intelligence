@@ -195,6 +195,11 @@ export function inferOrganisation(
     "mininfra.gov.rw": "Ministry of Infrastructure (Rwanda)",
     "bnr.rw": "National Bank of Rwanda",
     "tourismregulation.rw": "Rwanda Tourism Regulation",
+    "rura.rw": "Rwanda Utilities Regulatory Authority",
+    "rwandair.com": "RwandAir",
+    "rwandaairports.com": "Rwanda Airports Company",
+    "minicom.gov.rw": "Ministry of Trade and Industry (Rwanda)",
+    "minecofin.gov.rw": "Ministry of Finance and Economic Planning (Rwanda)",
     "gov.rw": "Government of Rwanda",
     "data.worldbank.org": "World Bank",
     "worldbank.org": "World Bank",
@@ -532,8 +537,12 @@ function buildResearchQuery(cleanQuery: string): string {
   if (!lower.includes("rwanda")) {
     extras.push("Rwanda");
   }
-  if (!lower.includes("tourism") && !lower.includes("hospitality")) {
-    extras.push("tourism hospitality");
+  if (
+    !lower.includes("tourism") &&
+    !lower.includes("hospitality") &&
+    !lower.includes("aviation")
+  ) {
+    extras.push("tourism hospitality aviation");
   }
   if (
     !lower.includes("statistic") &&
@@ -634,8 +643,8 @@ export async function searchTavily(
   const primaryData = await callTavilyApi(apiKey, {
     query: researchQuery,
     topic: "general",
-    search_depth: "basic",
-    max_results: 10,
+    search_depth: "advanced",
+    max_results: 15,
     include_raw_content: "markdown",
     include_answer: false,
     exclude_domains: BLOCKED_DOMAINS,
@@ -662,8 +671,8 @@ export async function searchTavily(
         const officialData = await callTavilyApi(apiKey, {
           query: researchQuery,
           topic: "general",
-          search_depth: "basic",
-          max_results: 6,
+          search_depth: "advanced",
+          max_results: 8,
           include_raw_content: "markdown",
           include_answer: false,
           include_domains: PRIMARY_DOMAINS,
@@ -694,7 +703,7 @@ export async function searchTavily(
   }
 
   return {
-    results: merged.slice(0, 8),
+    results: merged.slice(0, 12),
     creditsUsed: hasCreditUsage ? creditsUsed : null,
   };
 }
