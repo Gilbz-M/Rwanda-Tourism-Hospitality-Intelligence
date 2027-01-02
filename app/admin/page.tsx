@@ -4,13 +4,12 @@ export default async function AdminDashboard() {
   const supabase = await createClient();
 
   const [
-    profiles, publications, reports, opportunities, sources
+    profiles, publications, reports, opportunities
   ] = await Promise.all([
     supabase.from("profiles").select("*", { count: "exact", head: true }),
     supabase.from("publications").select("*", { count: "exact", head: true }),
     supabase.from("reports").select("*", { count: "exact", head: true }),
     supabase.from("opportunities").select("*", { count: "exact", head: true }),
-    supabase.from("research_sources").select("*", { count: "exact", head: true }),
   ]);
 
   const stats = [
@@ -18,7 +17,6 @@ export default async function AdminDashboard() {
     { label: "Publications", value: publications.count, error: publications.error, detail: "Research articles" },
     { label: "Reports", value: reports.count, error: reports.error, detail: "Reports and datasets" },
     { label: "Opportunities", value: opportunities.count, error: opportunities.error, detail: "Industry opportunities" },
-    { label: "Research Sources", value: sources.count, error: sources.error, detail: "Evidence records" },
   ];
 
   return (
