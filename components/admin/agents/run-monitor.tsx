@@ -554,9 +554,13 @@ export default function RunMonitor() {
                       </div>
 
                       {runClaims.length > 0 && (
-                        <div>
+                        <details className="rounded-lg border border-gray-200 bg-white p-3">
+                          <summary className="cursor-pointer text-sm font-semibold text-gray-700">
+                            Advanced evidence diagnostics
+                          </summary>
+                          <div className="mt-3">
                           <h3 className="mb-3 font-semibold text-gray-900">
-                            Extracted research claims ({runClaims.length})
+                            Research evidence checks ({runClaims.length})
                           </h3>
 
                           <div className="mb-3 flex flex-wrap gap-2 text-xs">
@@ -697,7 +701,8 @@ export default function RunMonitor() {
                               })}
                             </div>
                           </details>
-                        </div>
+                          </div>
+                        </details>
                       )}
 
                       {run.final_output && (
@@ -720,7 +725,7 @@ export default function RunMonitor() {
                                 Open publication draft
                               </button>
                               <p className="basis-full text-xs leading-relaxed text-emerald-950">
-                                The completed research is saved as an editable draft. Open it, make any needed changes, and submit it for human review when ready. Claim statuses and evidence excerpts are carried into Editorial Review. Editorial approval and publication remain separate human actions.
+                                The completed research is saved as an editable draft. Evidence records stay in the background. Open the draft, make any needed changes, and submit it for human review when ready.
                               </p>
                             </form>
                           )}
