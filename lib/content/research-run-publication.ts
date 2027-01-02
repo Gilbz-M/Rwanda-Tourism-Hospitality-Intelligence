@@ -3,11 +3,9 @@ import "server-only";
 import sanitizeHtml from "sanitize-html";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
-  escapePublicationText,
   normalizePublicationContent,
   publicationImagesHaveRequiredAttribution,
   publicationTextLength,
-  safePublicationUrl,
 } from "@/lib/content/publication-html";
 import { canCreatePublicationDraftFromRun } from "@/lib/content/publication-workflow.mjs";
 import { researchRunPublicationSlug } from "@/lib/content/auto-research-review.mjs";
@@ -28,14 +26,7 @@ type RunClaimSource = {
   page_reference: string | null;
   relevance_note: string | null;
 };
-type ResearchSource = {
-  id: string;
-  title: string;
-  source_url: string | null;
-  organisation: string | null;
-  publication_date: string | null;
-  verification_status: string;
-};
+
 
 export type ResearchPublicationResult = {
   id: string;
@@ -155,14 +146,6 @@ export async function ensureResearchRunPublication(args: {
   }
 
   const sourceIds = [...new Set(linkRows.map((link) => link.source_id))];
-  const { data: sources, error: sourcesError } = sourceIds.length
-    ? await researchClient.from("research_sources")
-      .select("id,title,source_url,organisation,publication_date,verification_status")
-      .in("id", sourceIds)
-      .limit(300)
-    : { data: [], error: null };
-  if (sourcesError) throw new Error("The run's research source metadata could not be loaded.");
-
   const outputHtml = normalizePublicationContent(run.final_output);
   // Keep the article clean and readable. Source/claim lineage remains in
   // publication_sources and the research evidence tables, not in public article text.
