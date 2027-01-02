@@ -587,6 +587,7 @@ export default function ZeusConsole({
             Open Editorial Review →
           </Link>
         </div>
+          </div>
         </details>
       </aside>
     </div>
