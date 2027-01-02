@@ -52,7 +52,7 @@ export default function ZeusCollaborationPanel() {
 
   useEffect(() => {
     const initialRefresh = window.setTimeout(() => void refresh(), 0);
-    const timer = window.setInterval(() => void refresh(), 5000);
+    const timer = window.setInterval(() => void refresh(), 15000);
     return () => {
       window.clearTimeout(initialRefresh);
       window.clearInterval(timer);
@@ -126,6 +126,9 @@ export default function ZeusCollaborationPanel() {
         className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-emerald-700"
       />
 
+      <details className="mt-4 rounded-lg border border-gray-200 p-3">
+        <summary className="cursor-pointer text-xs font-semibold text-gray-700">Advanced coordination settings</summary>
+        <div className="pt-3">
       <div className="mt-3">
         <p className="text-xs font-semibold text-gray-700">Specialists ({selectedAgentIds.length ? `${selectedAgentIds.length} selected` : "automatic objective match"})</p>
         {selectedAgentIds.length === 0 && (
@@ -161,6 +164,10 @@ export default function ZeusCollaborationPanel() {
           </select>
         </label>
       </div>
+
+
+        </div>
+      </details>
 
       <button type="button" onClick={() => void start()} disabled={busy || objective.trim().length < 10 || enabledAgents.length === 0} className="mt-4 rounded-lg bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-900 disabled:opacity-50">
         {busy ? "Queuing..." : "Start AI collaboration"}
