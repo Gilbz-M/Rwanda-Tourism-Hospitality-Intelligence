@@ -717,10 +717,10 @@ export default function RunMonitor() {
                             <form action={createPublicationFromResearchRun} className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4">
                               <input type="hidden" name="run_id" value={run.id} />
                               <button type="submit" className="rounded-lg bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-900">
-                                Send to editorial review
+                                Open publication draft
                               </button>
                               <p className="basis-full text-xs leading-relaxed text-emerald-950">
-                                The system prepares the publication draft and sends it to the human review queue. A human must still review, approve and publish it. Claim statuses and evidence excerpts are carried into Editorial Review. Editorial approval and publication remain separate human actions.
+                                The completed research is saved as an editable draft. Open it, make any needed changes, and submit it for human review when ready. Claim statuses and evidence excerpts are carried into Editorial Review. Editorial approval and publication remain separate human actions.
                               </p>
                             </form>
                           )}
