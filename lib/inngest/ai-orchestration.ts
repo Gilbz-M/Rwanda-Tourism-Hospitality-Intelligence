@@ -871,7 +871,12 @@ ${task.instructions}
 ${evidenceContext}
 
 RESEARCH RULES:
-- Focus on Rwanda where relevant, with meaningful regional comparisons.
+- Focus on Rwanda where relevant, with meaningful regional comparisons using comparable definitions and reporting periods.
+- Investigate the dimensions relevant to the brief, including demand, supply, performance, market segments, investment, policy, infrastructure, connectivity, competitiveness, and risks where applicable.
+- Analyse trends across multiple years when reliable data exists; do not rely on a single headline figure or one reporting period.
+- Triangulate important statistics across independent primary sources where possible and explain differences in definitions, coverage, dates, and methodology.
+- Include useful tables with units, reporting periods, and source references when the evidence supports them.
+- Identify missing data, contradictory findings, structural constraints, emerging opportunities, and practical implications.
 - Use verifiable evidence.
 - Never fabricate sources, citations, statistics or fieldwork.
 - Cite supplied research sources using their [E1], [E2] identifiers.
