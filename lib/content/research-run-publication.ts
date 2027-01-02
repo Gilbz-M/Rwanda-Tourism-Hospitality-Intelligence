@@ -86,53 +86,6 @@ function plainText(html: string): string {
     .trim();
 }
 
-function buildProvenanceHtml(
-  taskTitle: string,
-  taskInstructions: string,
-  agentNames: string[],
-  claims: RunClaim[],
-  links: RunClaimSource[],
-  sources: ResearchSource[],
-): string {
-  const sourceById = new Map(sources.map((source) => [source.id, source]));
-  const linksByClaim = new Map<string, RunClaimSource[]>();
-  for (const link of links) {
-    linksByClaim.set(link.claim_id, [...(linksByClaim.get(link.claim_id) ?? []), link]);
-  }
-
-  const claimsHtml = claims.map((claim) => {
-    const evidenceHtml = (linksByClaim.get(claim.id) ?? []).map((link) => {
-      const source = sourceById.get(link.source_id);
-      const sourceTitle = escapePublicationText(source?.title ?? "Source metadata unavailable");
-      const sourceLink = source?.source_url && safePublicationUrl(source.source_url)
-        ? `<a href="${escapePublicationText(source.source_url)}" target="_blank" rel="noopener noreferrer nofollow">${sourceTitle}</a>`
-        : sourceTitle;
-      const metadata = [
-        `Source status: ${source?.verification_status ?? "metadata unavailable"}`,
-        link.support_type ? `Relationship: ${link.support_type}` : "",
-        link.page_reference ? `Page/reference: ${link.page_reference}` : "",
-        source?.organisation ? `Publisher: ${source.organisation}` : "",
-        source?.publication_date ? `Publication date: ${source.publication_date}` : "",
-      ].filter(Boolean).map(escapePublicationText).join(" · ");
-      return `<li><p>${sourceLink}</p><p><small>${metadata}</small></p><blockquote>${escapePublicationText(link.evidence_excerpt.slice(0, 1200))}</blockquote>${link.relevance_note ? `<p><small>Research note: ${escapePublicationText(link.relevance_note.slice(0, 1200))}</small></p>` : ""}</li>`;
-    }).join("");
-    return `<li><p>${escapePublicationText(claim.claim_text.slice(0, 4000))}</p><p><small>Claim type: ${escapePublicationText(claim.claim_type)} · Claim verification status: ${escapePublicationText(claim.verification_status)}</small></p>${claim.verification_notes ? `<p><small>Verification notes: ${escapePublicationText(claim.verification_notes.slice(0, 1200))}</small></p>` : ""}${evidenceHtml ? `<ul>${evidenceHtml}</ul>` : "<p><small>No linked evidence excerpt was recorded for this claim.</small></p>"}</li>`;
-  }).join("");
-
-  const sourceIds = [...new Set(links.map((link) => link.source_id))];
-  const sourceList = sourceIds.map((id) => {
-    const source = sourceById.get(id);
-    if (!source) return `<li>Source record ${escapePublicationText(id)}: metadata unavailable.</li>`;
-    const title = escapePublicationText(source.title);
-    const linkedTitle = source.source_url && safePublicationUrl(source.source_url)
-      ? `<a href="${escapePublicationText(source.source_url)}" target="_blank" rel="noopener noreferrer nofollow">${title}</a>`
-      : title;
-    return `<li>${linkedTitle} — ${escapePublicationText(source.verification_status)}${source.organisation ? ` · ${escapePublicationText(source.organisation)}` : ""}${source.publication_date ? ` · ${escapePublicationText(source.publication_date)}` : ""}</li>`;
-  }).join("");
-
-  return `<hr><h2>AI research provenance — human review required</h2><p>Research topic/task: ${escapePublicationText(taskTitle)}</p><p>Generating agents: ${agentNames.length ? agentNames.map(escapePublicationText).join(", ") : "Agent names unavailable"}</p><p>This publication draft preserves the completed research output. AI output and stored verification statuses are not independent proof. Human review must confirm claims, sources, quotations, context, and any missing evidence before approval.</p>${taskInstructions.trim() ? `<h3>Original research notes</h3><p>${escapePublicationText(taskInstructions.slice(0, 6000))}</p>` : ""}${claims.length ? `<h3>Recorded claims and evidence excerpts</h3><ol>${claimsHtml}</ol>` : "<p>No structured claims were recorded for this run. Additional source verification may be required.</p>"}${sourceList ? `<h3>Research source references</h3><ol>${sourceList}</ol>` : "<p>No claim-linked research source records were available for this run. Additional research and verification are required.</p>"}`;
-}
-
 /**
  * Create or find the publication for one run without overwriting content.
  * `slug` is the existing deterministic run identifier. `onConflict` requires
@@ -211,15 +164,9 @@ export async function ensureResearchRunPublication(args: {
   if (sourcesError) throw new Error("The run's research source metadata could not be loaded.");
 
   const outputHtml = normalizePublicationContent(run.final_output);
-  const provenanceHtml = buildProvenanceHtml(
-    task.title,
-    task.instructions ?? "",
-    (agents ?? []).map((agent) => agent.name),
-    claimRows,
-    linkRows,
-    (sources ?? []) as ResearchSource[],
-  );
-  const content = normalizePublicationContent(`${outputHtml}${provenanceHtml}`);
+  // Keep the article clean and readable. Source/claim lineage remains in
+  // publication_sources and the research evidence tables, not in public article text.
+  const content = outputHtml;
   if (publicationTextLength(content) < 50 || content.length > 1_000_000) {
     throw new Error("The completed output is empty, too short, or exceeds the publication size limit.");
   }
