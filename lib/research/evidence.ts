@@ -122,7 +122,7 @@ const SUPPORT_TYPES: SupportType[] = [
 ];
 
 const MAX_SOURCE_CONTENT = 12000;
-const MAX_TOTAL_EVIDENCE_CONTEXT = 45000;
+const MAX_TOTAL_EVIDENCE_CONTEXT = 75000;
 const MAX_CLAIMS_PER_EXTRACTION = 40;
 
 function cleanText(
@@ -267,7 +267,7 @@ export async function retrieveAndSaveEvidence(
     prioritizePrimary: options?.prioritizePrimary ?? true,
   });
 
-  const candidates = searchResult.results.slice(0, 8);
+  const candidates = searchResult.results.slice(0, 12);
 
   if (candidates.length === 0) {
     return [];
