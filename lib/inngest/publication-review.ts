@@ -4,8 +4,6 @@ import { inngest } from "@/lib/inngest/client";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { recordEditorialAudit } from "@/lib/content/editorial-audit";
 import { ensureResearchRunPublication } from "@/lib/content/research-run-publication";
-import { submitDraftToEditorialReview } from "@/lib/content/publication-review";
-import { autoSubmitResearchRunForEditorialReview } from "@/lib/content/auto-research-review.mjs";
 
 type CompletedRunEvent = {
   runId: string;
@@ -18,10 +16,14 @@ function validUuid(value: unknown): value is string {
     /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
 
-export const submitCompletedResearchForReview = inngest.createFunction(
+/**
+ * Completed AI research is automatically persisted as an editable draft.
+ * It is never submitted for review, approved, or published by this worker.
+ */
+export const saveCompletedResearchDraft = inngest.createFunction(
   {
-    id: "submit-completed-research-for-editorial-review",
-    name: "Submit Completed Research Draft for Editorial Review",
+    id: "save-completed-research-as-draft",
+    name: "Save Completed Research as Draft",
     triggers: [{ event: "ai/research.completed" }],
     retries: 3,
     idempotency: "event.data.runId",
@@ -30,14 +32,13 @@ export const submitCompletedResearchForReview = inngest.createFunction(
       const failedEvent = event.data.event as { data?: CompletedRunEvent };
       const runId = failedEvent.data?.runId;
       const requestedBy = failedEvent.data?.requestedBy;
-      // Inngest records the failure details. Keep application logs metadata-only.
-      console.error("[AI RESEARCH PUBLICATION] Automatic review submission exhausted retries.", {
+      console.error("[AI RESEARCH DRAFT] Automatic draft save exhausted retries.", {
         runId: validUuid(runId) ? runId : "invalid-run-id",
       });
       if (validUuid(runId) && validUuid(requestedBy)) {
         await recordEditorialAudit({
           userId: requestedBy,
-          action: "publication.auto_submission_failed",
+          action: "publication.auto_draft_save_failed",
           entityType: "ai_agent_run",
           entityId: runId,
           details: { failure_type: error.name },
@@ -51,7 +52,7 @@ export const submitCompletedResearchForReview = inngest.createFunction(
     const taskId = payload.taskId;
     const requestedBy = payload.requestedBy;
     if (!validUuid(runId) || !validUuid(taskId) || !validUuid(requestedBy)) {
-      return { submitted: false, reason: "invalid_event_identity" };
+      return { savedAsDraft: false, reason: "invalid_event_identity" };
     }
 
     const admin = createAdminClient();
@@ -66,58 +67,41 @@ export const submitCompletedResearchForReview = inngest.createFunction(
       return data;
     });
 
-    const result = await autoSubmitResearchRunForEditorialReview({
-      run,
-      requestedBy,
-      ensurePublication: async () => step.run("create-or-recover-run-publication", async () => {
-        const publication = await ensureResearchRunPublication({
-          researchClient: admin,
-          publicationClient: admin,
-          runId,
-          authorId: requestedBy,
+    const publication = await step.run("create-or-recover-research-draft", async () => {
+      const result = await ensureResearchRunPublication({
+        researchClient: admin,
+        publicationClient: admin,
+        runId,
+        authorId: requestedBy,
+      });
+
+      if (result.created) {
+        const audited = await recordEditorialAudit({
+          userId: requestedBy,
+          action: "publication.ai_draft_created",
+          publicationId: result.id,
+          details: {
+            source_run_id: runId,
+            category: result.category,
+            source_count: result.sourceCount,
+            claim_count: result.claimCount,
+            topic_linked: Boolean(result.topicId),
+            status: "draft",
+          },
         });
-        if (publication.created) {
-          await recordEditorialAudit({
-            userId: requestedBy,
-            action: "publication.ai_draft_created",
-            publicationId: publication.id,
-            details: {
-              source_run_id: runId,
-              category: publication.category,
-              source_count: publication.sourceCount,
-              claim_count: publication.claimCount,
-              topic_linked: Boolean(publication.topicId),
-              status: "draft",
-            },
-          });
-        }
-        return publication;
-      }),
-      submitDraft: async (publicationId: string) => step.run("submit-publication-for-editorial-review", async () => {
-        const submitted = await submitDraftToEditorialReview(admin, publicationId);
-        if (!submitted.alreadySubmitted) {
-          await recordEditorialAudit({
-            userId: requestedBy,
-            action: "publication.submitted_for_review",
-            publicationId,
-            details: {
-              source_run_id: runId,
-              from_status: "draft",
-              to_status: "in_review",
-              submission_origin: "completed_ai_research_run",
-            },
-          });
-        }
-        return submitted;
-      }),
+        if (!audited) throw new Error("The research draft was saved but its audit record could not be confirmed.");
+      }
+      return result;
     });
 
-    if (!result.submitted) {
-      console.warn("[AI RESEARCH PUBLICATION] Run was not submitted to editorial review.", {
-        runId,
-        reason: result.reason,
-      });
-    }
-    return result;
+    return {
+      savedAsDraft: publication.status === "draft",
+      publicationId: publication.id,
+      status: publication.status,
+      created: publication.created,
+      message: publication.status === "draft"
+        ? "Research saved as an editable draft. Human review is the next step."
+        : "An existing publication for this research run was found and left unchanged.",
+    };
   },
 );
