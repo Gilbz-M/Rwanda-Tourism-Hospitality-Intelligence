@@ -28,10 +28,9 @@ type RoomMessage = {
 };
 
 const QUICK_PROMPTS = [
-  "Give me an executive status briefing of all agents, tasks, runs, sources, and claims.",
-  "Evaluate the quality of our current Research Library and what sources we still need.",
-  "Draft a focused research task on Rwanda MICE tourism performance and regional competition.",
-  "Search official sources for Rwanda tourism revenue and international visitor arrivals 2024 2025.",
+  "Give me a short executive briefing on current research and drafts.",
+  "Prepare a deep research plan on Rwanda tourism performance and investment.",
+  "Find strong official evidence for the current research topic.",
 ];
 
 function mapRoomMessage(message: RoomMessage): MessageItem {
@@ -467,7 +466,13 @@ export default function ZeusConsole({
       </section>
 
       <aside className="space-y-4">
-        <ZeusCollaborationPanel />
+        <details className="rounded-xl border border-gray-200 bg-white p-4">
+          <summary className="cursor-pointer text-sm font-semibold text-gray-900">Specialist collaboration settings</summary>
+          <div className="pt-4"><ZeusCollaborationPanel /></div>
+        </details>
+        <details className="rounded-xl border border-gray-200 bg-white p-4">
+          <summary className="cursor-pointer text-sm font-semibold text-gray-900">System status and technical details</summary>
+          <div className="space-y-4 pt-4">
         <div className="rounded-xl border border-gray-200 bg-white p-5">
           <h3 className="text-sm font-bold text-gray-900">
             Live Evidence &amp; Source Health
@@ -578,6 +583,7 @@ export default function ZeusConsole({
             Open Editorial Review →
           </Link>
         </div>
+        </details>
       </aside>
     </div>
   );
